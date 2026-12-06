@@ -15,18 +15,18 @@ public extension Lexer {
             let (res, index) = try withTemporaryIndex {
                 (try block(self), inputIndex)
             }
-            
+
             if !res {
                 return false
             }
-            
+
             inputIndex = index
             return true
         } catch {
             return false
         }
     }
-    
+
     /// Tries to read exactly `count` rounds lexer w/ the given `block`, stopping
     /// at the first read attempt that results in a thrown error, or when it
     /// returns `false`.
@@ -38,7 +38,7 @@ public extension Lexer {
     func expect(exactly count: Int, of block: (Lexer) throws -> Bool) throws {
         return try expect(between: count, max: count, of: block)
     }
-    
+
     /// Tries to read as much as possible of the lexer w/ the given `block`,
     /// stopping at the first read attempt that results in a thrown error, or
     /// when it returns `false`.
@@ -50,7 +50,7 @@ public extension Lexer {
     func expect(atLeast count: Int, of block: (Lexer) throws -> Bool) throws {
         return try expect(between: count, max: Int.max, of: block)
     }
-    
+
     /// Tries to read between the given range #-count of rounds of the lexer w/
     /// the given `block`, stopping at the first read attempt that results in a
     /// thrown error, or when it returns `false`.
@@ -61,7 +61,7 @@ public extension Lexer {
     @inlinable
     func expect(between min: Int, max: Int, of block: (Lexer) throws -> Bool) throws {
         let n = performGreedyRounds(block: { (l, r) in try r < max && block(l) })
-        
+
         if n < min || n > max {
             if min == max {
                 throw LexerError.miscellaneous("Expected \(min) rounds, received \(n)")
@@ -69,7 +69,7 @@ public extension Lexer {
             throw LexerError.miscellaneous("Expected between \(min) and \(max) rounds, received \(n)")
         }
     }
-    
+
     /// Reads the current position as much as possible using the giving throwing
     /// block, returning the number of rounds that where performed.
     ///
@@ -95,10 +95,10 @@ public extension Lexer {
                 break
             }
         } while true
-        
+
         return rounds
     }
-    
+
     /// Given a list of lexer-consuming closures, returns when the first closure
     /// successfully parses without throwing errors, throwing an error of its
     /// own if none of the parsers succeeded.
@@ -121,11 +121,11 @@ public extension Lexer {
                 return
             }
         }
-        
+
         if let error = lastError {
             throw error
         }
-        
+
         throw LexerError.genericParseError
     }
 }

@@ -13,7 +13,7 @@ public extension Lexer {
         }
         return false
     }
-    
+
     /// Advances while a given predicate returns true.
     /// Stops when reaching end-of-string, or the when the predicate returns false.
     ///
@@ -25,7 +25,7 @@ public extension Lexer {
             unsafeAdvance()
         }
     }
-    
+
     /// Advances while a given predicate method returns false.
     /// Stops when reaching end-of-string, or the when the predicate returns true.
     ///
@@ -37,21 +37,21 @@ public extension Lexer {
             unsafeAdvance()
         }
     }
-    
+
     /// Returns if the next characters in the read buffer equal to `match` according
     /// to the specified string comparison rules.
     func checkNext<S: StringProtocol>(matches match: S, options: String.CompareOptions = .literal) -> Bool {
         guard let endIndex = inputString.index(inputIndex, offsetBy: match.count, limitedBy: inputString.endIndex) else {
             return false
         }
-        
+
         if options == .literal {
             return inputString[inputIndex..<endIndex] == match
         }
-        
+
         return inputString[inputIndex..<endIndex].compare(match, options: options) == .orderedSame
     }
-    
+
     /// Advances the stream if the current string under it matches the given string.
     /// The method checks the match, does nothing while returning false if the
     /// current stream position does not match the given string.
@@ -61,26 +61,26 @@ public extension Lexer {
         guard let endIndex = inputString.index(inputIndex, offsetBy: string.count, limitedBy: inputString.endIndex) else {
             return false
         }
-        
+
         let match: Bool
         if options == .literal {
             match = inputString[inputIndex..<endIndex] == string
         } else {
             match = inputString[inputIndex..<endIndex].compare(string, options: options) == .orderedSame
         }
-        
+
         if match {
             inputIndex = endIndex
             return true
         }
-        
+
         return false
     }
 }
 
 // MARK: - Unsafe/throwing operations
 public extension Lexer {
-    
+
     /// Advances the stream without reading a character.
     /// Throws an EoF error if the current offset is at the end of the character
     /// stream.
@@ -89,17 +89,17 @@ public extension Lexer {
         if isEof() {
             throw endOfStringError()
         }
-        
+
         unsafeAdvance()
     }
-    
+
     /// Unsafe version of advance(), proper for usages where check of isEoF is
     /// preemptively made.
     @usableFromInline
     internal func unsafeAdvance() {
         inputSource.formIndex(after: &inputIndex)
     }
-    
+
     /// Attempts to advance a string of 'n' length from the current index.
     /// Throws, if less than 'n' characters are available to read.
     ///
@@ -110,10 +110,10 @@ public extension Lexer {
         if isEof(offsetBy: n - 1) {
             throw endOfStringError()
         }
-        
+
         inputIndex = inputSource.index(inputIndex, offsetBy: n)
     }
-    
+
     /// Advance the stream if the current string under it matches the given atom
     /// character.
     /// The method throws an error if the current character is not the expected
@@ -124,10 +124,10 @@ public extension Lexer {
         guard next == atom else {
             throw unexpectedCharacterError(char: next, "Expected '\(atom)', received '\(next)' instead")
         }
-        
+
         unsafeAdvance()
     }
-    
+
     /// Advance the stream if the current string under it passes a given matcher
     /// function.
     ///
@@ -141,10 +141,10 @@ public extension Lexer {
         guard try predicate(next) else {
             throw unexpectedCharacterError(char: next, "Unexpected \(next)")
         }
-        
+
         unsafeAdvance()
     }
-    
+
     /// If the next characters in the read buffer do not ammount to `match`, an
     /// error is thrown.
     ///

@@ -11,7 +11,7 @@ public extension Lexer {
         try advance(while: predicate)
         return inputString[index..<inputIndex]
     }
-    
+
     /// Consumes the entire buffer from the current point up until the last
     /// character.
     /// Returns an empty string, if the current character is already pointing at
@@ -21,10 +21,10 @@ public extension Lexer {
         defer {
             inputIndex = endIndex
         }
-        
+
         return inputString[inputIndex..<endIndex]
     }
-    
+
     /// Consumes the input string while a given predicate returns false.
     /// Stops when reaching end-of-string, or the when the predicate returns true.
     ///
@@ -36,7 +36,7 @@ public extension Lexer {
         try advance(until: predicate)
         return inputString[index..<inputIndex]
     }
-    
+
     /// Returns a string that starts from the current input index, all the way
     /// until the index after the given block performs index-advancing operations
     /// on this lexer.
@@ -61,7 +61,7 @@ public extension Lexer {
         if isEof(offsetBy: n - 1) {
             throw endOfStringError()
         }
-        
+
         return consumeString { lexer in
             inputIndex = inputSource.index(inputIndex, offsetBy: n)
         }

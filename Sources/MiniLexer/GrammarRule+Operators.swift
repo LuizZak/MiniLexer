@@ -93,12 +93,12 @@ public func |(lhs: GrammarRule, rhs: GrammarRule) -> GrammarRule {
     switch (lhs, rhs) {
     case let (.or(l), .or(r)):
         return .or(l + r)
-        
+
     case let (.or(l), r):
         return .or(l + [r])
     case let (l, .or(r)):
         return .or([l] + r)
-        
+
     default:
         return .or([lhs, rhs])
     }
