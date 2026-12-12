@@ -10,35 +10,35 @@ import MiniLexer
 @testable import TypeLexing
 
 class TypeLexersTests: XCTestCase {
-    
+
     func testLexInteger() throws {
         let lexerInt = Lexer(input: "128")
         let lexerNegativeInt = Lexer(input: "-128")
         let lexerSpaceBetweenSign = Lexer(input: "- 128")
         let lexerNotInt = Lexer(input: "a123")
         let lexerEmpty = Lexer(input: "")
-        
+
         XCTAssertEqual(128, try Int.tokenLexer.consume(from: lexerInt))
         XCTAssertEqual(-128, try Int.tokenLexer.consume(from: lexerNegativeInt))
         XCTAssertThrowsError(try Int.tokenLexer.consume(from: lexerSpaceBetweenSign))
         XCTAssertThrowsError(try Int.tokenLexer.consume(from: lexerNotInt))
         XCTAssertThrowsError(try Int.tokenLexer.consume(from: lexerEmpty))
     }
-    
+
     func testLexInt8() throws {
         let lexerInt = Lexer(input: "128")
         let lexerNegativeInt = Lexer(input: "-128")
         let lexerSpaceBetweenSign = Lexer(input: "- 128")
         let lexerNotInt = Lexer(input: "a123")
         let lexerEmpty = Lexer(input: "")
-        
+
         XCTAssertThrowsError(try Int8.tokenLexer.consume(from: lexerInt))
         XCTAssertEqual(-128, try Int8.tokenLexer.consume(from: lexerNegativeInt))
         XCTAssertThrowsError(try Int8.tokenLexer.consume(from: lexerSpaceBetweenSign))
         XCTAssertThrowsError(try Int8.tokenLexer.consume(from: lexerNotInt))
         XCTAssertThrowsError(try Int8.tokenLexer.consume(from: lexerEmpty))
     }
-    
+
     func testLexUInt8() throws {
         let lexerInt = Lexer(input: "128")
         let lexerNegativeInt = Lexer(input: "-128")
@@ -46,7 +46,7 @@ class TypeLexersTests: XCTestCase {
         let lexerSpaceBetweenSign = Lexer(input: "- 128")
         let lexerNotInt = Lexer(input: "a123")
         let lexerEmpty = Lexer(input: "")
-        
+
         XCTAssertEqual(128, try UInt8.tokenLexer.consume(from: lexerInt))
         XCTAssertThrowsError(try UInt8.tokenLexer.consume(from: lexerOverflow))
         XCTAssertThrowsError(try UInt8.tokenLexer.consume(from: lexerNegativeInt))
@@ -54,7 +54,7 @@ class TypeLexersTests: XCTestCase {
         XCTAssertThrowsError(try UInt8.tokenLexer.consume(from: lexerNotInt))
         XCTAssertThrowsError(try UInt8.tokenLexer.consume(from: lexerEmpty))
     }
-    
+
     func testLexFloat() {
         let lexerInt = Lexer(input: "128")
         let lexerNegativeInt = Lexer(input: "-128")
@@ -69,7 +69,7 @@ class TypeLexersTests: XCTestCase {
         let lexerSpaceBetweenSign = Lexer(input: "- 128")
         let lexerNotNumber = Lexer(input: "a123")
         let lexerEmpty = Lexer(input: "")
-        
+
         XCTAssertEqual(128, try Float.tokenLexer.consume(from: lexerInt))
         XCTAssertEqual(-128, try Float.tokenLexer.consume(from: lexerNegativeInt))
         XCTAssertEqual(128.5, try Float.tokenLexer.consume(from: lexerDecimalPlace))
@@ -84,7 +84,7 @@ class TypeLexersTests: XCTestCase {
         XCTAssertThrowsError(try Float.tokenLexer.consume(from: lexerNotNumber))
         XCTAssertThrowsError(try Float.tokenLexer.consume(from: lexerEmpty))
     }
-    
+
     func testLexDouble() {
         let lexerInt = Lexer(input: "128")
         let lexerNegativeInt = Lexer(input: "-128")
@@ -99,7 +99,7 @@ class TypeLexersTests: XCTestCase {
         let lexerSpaceBetweenSign = Lexer(input: "- 128")
         let lexerNotNumber = Lexer(input: "a123")
         let lexerEmpty = Lexer(input: "")
-        
+
         XCTAssertEqual(128, try Double.tokenLexer.consume(from: lexerInt))
         XCTAssertEqual(-128, try Double.tokenLexer.consume(from: lexerNegativeInt))
         XCTAssertEqual(128.5, try Double.tokenLexer.consume(from: lexerDecimalPlace))
@@ -114,10 +114,10 @@ class TypeLexersTests: XCTestCase {
         XCTAssertThrowsError(try Double.tokenLexer.consume(from: lexerNotNumber))
         XCTAssertThrowsError(try Double.tokenLexer.consume(from: lexerEmpty))
     }
-    
+
     func testPerformance() {
         let tokenLexer = Double.tokenLexer
-        
+
         measure {
             do {
                 for _ in 0..<100 {
@@ -130,7 +130,7 @@ class TypeLexersTests: XCTestCase {
                     let lexerDecimalPlaceNegativeExponent = Lexer(input: "1.5e-2")
                     let lexerLargestPositiveValue = Lexer(input: "1.7976931348623157e+308")
                     let lexerLargestNegativeValue = Lexer(input: "1.7976931348623157e-307")
-                    
+
                     _ = try tokenLexer.consume(from: lexerInt)
                     _ = try tokenLexer.consume(from: lexerNegativeInt)
                     _ = try tokenLexer.consume(from: lexerDecimalPlace)
@@ -142,7 +142,7 @@ class TypeLexersTests: XCTestCase {
                     _ = try tokenLexer.consume(from: lexerLargestNegativeValue)
                 }
             } catch {
-                
+
             }
         }
     }

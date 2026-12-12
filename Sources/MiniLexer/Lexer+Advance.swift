@@ -20,8 +20,8 @@ public extension Lexer {
     /// The char under `peek()` will be the char that the predicate returned `false`
     /// for.
     @inlinable
-    func advance(while predicate: (Atom) throws -> Bool) rethrows {
-        while try !isEof() && predicate(unsafePeek()) {
+    func advance<E>(while predicate: (Atom) throws(E) -> Bool) throws(E) {
+        while !isEof(), try predicate(unsafePeek()) {
             unsafeAdvance()
         }
     }
@@ -32,8 +32,8 @@ public extension Lexer {
     /// The char under `peek()` will be the char that the predicate returned `true`
     /// for.
     @inlinable
-    func advance(until predicate: (Atom) throws -> Bool) rethrows {
-        while try !isEof() && !predicate(unsafePeek()) {
+    func advance<E>(until predicate: (Atom) throws(E) -> Bool) throws(E) {
+        while !isEof(), try !predicate(unsafePeek()) {
             unsafeAdvance()
         }
     }
@@ -74,7 +74,7 @@ public extension Lexer {
     /// The method checks the match, does nothing while returning false if the
     /// current stream position does not match the given string.
     /// By default, the lexer does a `literal`, character-by-character match,
-    /// which can be overriden by specifying the `options` parameter.
+    /// which can be overridden by specifying the `options` parameter.
     func advanceIf<S: StringProtocol>(equals string: S, options: String.CompareOptions = .literal) -> Bool {
         guard let endIndex = inputString.index(inputIndex, offsetBy: string.count, limitedBy: inputString.endIndex) else {
             return false
@@ -123,7 +123,7 @@ public extension Lexer {
     ///
     /// - precondition: `n > 0`
     @inlinable
-    func advanceLength(_ n: Int) throws {
+    func advanceLength(_ n: Int) throws(LexerError) {
         precondition(n > 0)
         if isEof(offsetBy: n - 1) {
             throw endOfStringError()
@@ -137,7 +137,7 @@ public extension Lexer {
     /// The method throws an error if the current character is not the expected
     /// one, or advances to the next position, if it is.
     @inlinable
-    func advance(expectingCurrent atom: Atom) throws {
+    func advance(expectingCurrent atom: Atom) throws(LexerError) {
         let next = try peek()
         guard next == atom else {
             throw unexpectedCharacterError(char: next, "Expected '\(atom)', received '\(next)' instead")
@@ -163,11 +163,11 @@ public extension Lexer {
         unsafeAdvance()
     }
 
-    /// If the next characters in the read buffer do not ammount to `match`, an
+    /// If the next characters in the read buffer do not amount to `match`, an
     /// error is thrown.
     ///
     /// The buffer advances if the string matches the current read buffer.
-    func consume<S: StringProtocol>(match: S, options: String.CompareOptions = .literal) throws {
+    func consume<S: StringProtocol>(match: S, options: String.CompareOptions = .literal) throws(LexerError) {
         if !advanceIf(equals: match, options: options) {
             throw unexpectedStringError("Expected '\(match)'")
         }

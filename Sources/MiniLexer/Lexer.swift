@@ -95,7 +95,7 @@ public final class Lexer {
     /// - seealso: `peek()`
     /// - seealso: `isEof()`
     @inlinable
-    public func next() throws -> Atom {
+    public func next() throws(LexerError) -> Atom {
         let atom = try peek()
         unsafeAdvance()
         return atom
@@ -108,7 +108,7 @@ public final class Lexer {
     /// - seealso: `next()`
     /// - seealso: `isEof()`
     @inlinable
-    public func peek() throws -> Atom {
+    public func peek() throws(LexerError) -> Atom {
         if isEof() {
             throw endOfStringError()
         }
@@ -121,7 +121,7 @@ public final class Lexer {
     /// - precondition: `count > 0`
     /// - throws: `LexerError.endOfStringError`, if inputIndex + count >= endIndex
     @inlinable
-    public func peekForward(count: Int = 1) throws -> Atom {
+    public func peekForward(count: Int = 1) throws(LexerError) -> Atom {
         precondition(count >= 0)
         guard let newIndex = inputSource.index(inputIndex, offsetBy: count, limitedBy: endIndex) else {
             throw endOfStringError()
@@ -153,10 +153,10 @@ public final class Lexer {
         return try rule.consume(from: self)
     }
 
-    /// Performs discardable index changes inside a given closure.
+    /// Performs temporary index changes inside a given closure.
     /// Any changes to this parser's state are undone after the method returns.
     @inlinable
-    public func withTemporaryIndex<T>(changes: () throws -> T) rethrows -> T {
+    public func withTemporaryIndex<T, E>(changes: () throws(E) -> T) throws(E) -> T {
         let backtrack = backtracker()
         defer {
             backtrack.backtrack(lexer: self)
@@ -170,7 +170,7 @@ public final class Lexer {
     /// In case the `changes` block succeed, the method returns its return value
     /// and doesn't rewind.
     @inlinable
-    public func rewindOnFailure<T>(changes: () throws -> T) rethrows -> T {
+    public func rewindOnFailure<T, E>(changes: () throws(E) -> T) throws(E) -> T {
         let backtrack = backtracker()
         do {
             return try changes()
@@ -186,7 +186,7 @@ public final class Lexer {
     /// Can be used to record index after changes are made in conjunction to
     /// `withTemporaryIndex`
     @inlinable
-    public func withIndexAfter<T>(performing changes: () throws -> T) rethrows -> (T, Lexer.Index) {
+    public func withIndexAfter<T, E>(performing changes: () throws(E) -> T) throws(E) -> (T, Lexer.Index) {
         return (try changes(), inputIndex)
     }
 
@@ -247,28 +247,28 @@ public final class Lexer {
 
     // MARK: Error methods
     @inlinable
-    public func unexpectedCharacterError(offset: Lexer.Index? = nil, char: Atom, _ message: String) -> Error {
+    public func unexpectedCharacterError(offset: Lexer.Index? = nil, char: Atom, _ message: String) -> LexerError {
         let offset = offset ?? inputIndex
 
         return LexerError.unexpectedCharacter(offset, char: char, message: message)
     }
 
     @inlinable
-    public func unexpectedStringError(offset: Lexer.Index? = nil, _ message: String) -> Error {
+    public func unexpectedStringError(offset: Lexer.Index? = nil, _ message: String) -> LexerError {
         let offset = offset ?? inputIndex
 
         return LexerError.unexpectedString(offset, message: message)
     }
 
     @inlinable
-    public func syntaxError(offset: Lexer.Index? = nil, _ message: String) -> Error {
+    public func syntaxError(offset: Lexer.Index? = nil, _ message: String) -> LexerError {
         let offset = offset ?? inputIndex
 
         return LexerError.syntaxError(offset, message)
     }
 
     @inlinable
-    public func endOfStringError(_ message: String = "Reached unexpected end of input string") -> Error {
+    public func endOfStringError(_ message: String = "Reached unexpected end of input string") -> LexerError {
         return LexerError.endOfStringError(message)
     }
 
@@ -375,7 +375,7 @@ extension Lexer {
     /// Method starts searching from current read index.
     /// If the char is not found after the current index, an error is thrown.
     @inlinable
-    public func skipToNext(_ atom: Atom) throws {
+    public func skipToNext(_ atom: Atom) throws(LexerError) {
         guard let index = findNext(atom) else {
             throw LexerError.notFound("Expected to find \(atom) but it was not found.")
         }
@@ -423,7 +423,7 @@ extension Lexer {
     ///
     /// If `string` is empty, an error is thrown.
     @inlinable
-    public func skipToNext<S: StringProtocol>(string: S) throws {
+    public func skipToNext<S: StringProtocol>(string: S) throws(LexerError) {
         guard let index = findNext(string: string) else {
             throw LexerError.notFound("Expected to find \(string) but it was not found.")
         }

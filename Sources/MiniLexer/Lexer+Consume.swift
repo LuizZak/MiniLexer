@@ -6,7 +6,7 @@ public extension Lexer {
     /// The char under `peek()` will be the char that the predicate returned `false`
     /// for.
     @inlinable
-    func consume(while predicate: (Atom) throws -> Bool) rethrows -> Substring {
+    func consume<E>(while predicate: (Atom) throws(E) -> Bool) throws(E) -> Substring {
         let range = startRange()
         try advance(while: predicate)
         return range.string()
@@ -49,7 +49,7 @@ public extension Lexer {
     /// The char under `peek()` will be the char that the predicate returned `true`
     /// for.
     @inlinable
-    func consume(until predicate: (Atom) throws -> Bool) rethrows -> Substring {
+    func consume<E>(until predicate: (Atom) throws(E) -> Bool) throws(E) -> Substring {
         let range = startRange()
         try advance(until: predicate)
         return range.string()
@@ -60,7 +60,7 @@ public extension Lexer {
     /// on this lexer.
     /// If no index change is made, an empty string is returned.
     @inlinable
-    func consumeString(performing block: (Lexer) throws -> Void) rethrows -> Substring {
+    func consumeString<E>(performing block: (Lexer) throws(E) -> Void) throws(E) -> Substring {
         let range = startRange()
         try block(self)
         return range.string()
@@ -74,7 +74,7 @@ public extension Lexer {
     ///
     /// - precondition: `n > 0`
     @inlinable
-    func consumeLength(_ n: Int) throws -> Substring {
+    func consumeLength(_ n: Int) throws(LexerError) -> Substring {
         precondition(n > 0)
         if isEof(offsetBy: n - 1) {
             throw endOfStringError()
