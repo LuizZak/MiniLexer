@@ -71,7 +71,7 @@ open class TokenizerLexer<T: TokenProtocol> {
     /// Attempts to advance from the current point, reading a given token.
     /// If the token cannot be matched, an error is thrown.
     @discardableResult
-    public func advance(over token: T) throws -> T {
+    public func advance(over token: T) throws(LexerError) -> T {
         ensureLexerIndexConsistent()
 
         if current != token {
@@ -89,10 +89,10 @@ open class TokenizerLexer<T: TokenProtocol> {
     /// it to a given validating function.
     ///
     /// - Parameter predicate: A predicate for validating the current token.
-    /// - Returns: The token read that passed through the precidate.
+    /// - Returns: The token read that passed through the predicate.
     /// - Throws: A `LexerError` in case the predicate returns false.
     @discardableResult
-    public func advance(matching predicate: (T) -> Bool) throws -> T {
+    public func advance(matching predicate: (T) -> Bool) throws(LexerError) -> T {
         ensureLexerIndexConsistent()
 
         if !predicate(current) {
@@ -146,7 +146,7 @@ open class TokenizerLexer<T: TokenProtocol> {
     /// The method stops such that the next token is the first token the closure
     /// returned false to.
     /// The method returns automatically when end-of-file is reached.
-    public func advance(until predicate: (T) throws -> Bool) rethrows {
+    public func advance<E>(until predicate: (T) throws(E) -> Bool) throws(E) {
         while !isEof {
             if try predicate(token()) {
                 return
@@ -197,7 +197,7 @@ open class TokenizerLexer<T: TokenProtocol> {
     /// Performs an operation, backtracking the tokenizer lexer after it's completed.
     ///
     /// If an error is thrown, the lexer is still rewind to its previous state.
-    public func backtracking<U>(do block: () throws -> (U)) rethrows -> U {
+    public func backtracking<U, E>(do block: () throws(E) -> (U)) throws(E) -> U {
         let backtrack = backtracker()
         defer {
             backtrack.backtrack()
@@ -247,7 +247,7 @@ public extension TokenizerLexer where T: TokenWrapper {
     /// Attempts to advance from the current point, reading a given token type.
     /// If the token cannot be matched, an error is thrown.
     @discardableResult
-    func advance(overTokenType tokenType: T.Token) throws -> T {
+    func advance(overTokenType tokenType: T.Token) throws(LexerError) -> T {
         if self.tokenType() != tokenType {
             throw lexer.syntaxError("Expected token '\(tokenType.tokenString)' but found '\(self.tokenType().tokenString)'")
         }
