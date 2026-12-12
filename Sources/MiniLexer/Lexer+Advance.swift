@@ -98,7 +98,6 @@ public extension Lexer {
 
 // MARK: - Unsafe/throwing operations
 public extension Lexer {
-
     /// Advances the stream without reading a character.
     /// Throws an EoF error if the current offset is at the end of the character
     /// stream.

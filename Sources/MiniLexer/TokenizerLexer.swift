@@ -228,7 +228,6 @@ open class TokenizerLexer<T: TokenProtocol> {
 }
 
 public extension TokenizerLexer where T: TokenWrapper {
-
     /// Returns `true` iff the current token is the one provided.
     func tokenType(is type: T.Token) -> Bool {
         return tokenType() == type

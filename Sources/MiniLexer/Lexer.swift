@@ -354,7 +354,6 @@ public final class Lexer {
 
 // MARK: - Atom-wise find/skip methods
 extension Lexer {
-
     /// Returns the index of the next occurrence of a given input char.
     /// Method starts searching from current read index.
     /// This method does not alter the current index.
@@ -386,7 +385,6 @@ extension Lexer {
 
 // MARK: - String-wise find/skip methods
 extension Lexer {
-
     /// Returns the index of the next occurrence of a given input string.
     /// Method starts searching from current read index.
     /// This method does not alter the current index.
