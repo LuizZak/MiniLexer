@@ -38,6 +38,24 @@ public extension Lexer {
         }
     }
 
+    /// Advances while a given atom is found.
+    /// Stops when reaching end-of-string, or the when the atom is no longer found.
+    @inlinable
+    func advance(while atom: Atom) {
+        while !isEof() && unsafePeek() == atom {
+            unsafeAdvance()
+        }
+    }
+
+    /// Advances until a given atom is found.
+    /// Stops when reaching end-of-string, or the when the atom is found.
+    @inlinable
+    func advance(until atom: Atom) {
+        while !isEof() && unsafePeek() != atom {
+            unsafeAdvance()
+        }
+    }
+
     /// Returns if the next characters in the read buffer equal to `match` according
     /// to the specified string comparison rules.
     func checkNext<S: StringProtocol>(matches match: S, options: String.CompareOptions = .literal) -> Bool {

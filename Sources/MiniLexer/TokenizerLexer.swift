@@ -312,6 +312,8 @@ public struct FullToken<T: TokenProtocol>: TokenWrapper {
     }
 }
 
+extension FullToken: Sendable where T: Sendable { }
+
 extension FullToken: TokenProtocol {
     public static var eofToken: FullToken {
         return FullToken(value: "", tokenType: T.eofToken, range: nil)

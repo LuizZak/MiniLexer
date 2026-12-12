@@ -2,20 +2,20 @@ import XCTest
 import MiniLexer
 
 extension XCTestCase {
-    func assertThrowsEof<T>(_ block: @autoclosure () throws -> T, file: String = #file, line: Int = #line) {
+    func assertThrowsEof<T>(_ block: @autoclosure () throws -> T, file: StaticString = #file, line: UInt = #line) {
         do {
             _=try block()
-            record(.init(type: .assertionFailure, compactDescription: "Expected function to throw"))
+            XCTFail("Expected function to throw", file: file, line: line)
         } catch let error as LexerError {
             switch error {
             case .endOfStringError:
                 // Success
                 break
             default:
-                record(.init(type: .assertionFailure, compactDescription: "Expected function to throw end-of-file error, but received error: '\(error)'"))
+                XCTFail("Expected function to throw end-of-file error, but received error: '\(error)'", file: file, line: line)
             }
         } catch {
-            record(.init(type: .assertionFailure, compactDescription: "Expected function to throw 'LexerError', but received: \(error)"))
+            XCTFail("Expected function to throw 'LexerError', but received: '\(error)'", file: file, line: line)
         }
     }
 }

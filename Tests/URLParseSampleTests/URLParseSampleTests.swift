@@ -6,25 +6,25 @@
 //
 
 import XCTest
-import URLParseSample
+@testable import URLParseSample
 import MiniLexer
 
 class URLParseSampleTests: XCTestCase {
-    
+
     func testSimpleParse() {
         let urlString = "http://www.google.com/search?q=123"
-        
+
         guard let url = URLParser.parseURL(from: urlString) else {
             XCTFail("Failed to parse URL")
             return
         }
-        
+
         let expected =
             URLParseSample.URL(scheme: "http", host: "www.google.com", path: "/search",
                                query: "q=123")
-        
+
         XCTAssertEqual(url, expected)
-        
+
         XCTAssertEqual(url.scheme, "http")
         XCTAssertEqual(url.host, "www.google.com")
         XCTAssertNil(url.port)
@@ -32,31 +32,31 @@ class URLParseSampleTests: XCTestCase {
         XCTAssertEqual(url.query, "q=123")
         XCTAssertNil(url.fragment)
     }
-    
+
     func testEdgeCases() {
         let urlString = "https://le-1.gov"
         guard let url = URLParser.parseURL(from: urlString) else {
             XCTFail("Failed to parse URL")
             return
         }
-        
+
         let expected = URLParseSample.URL(scheme: "https", host: "le-1.gov")
-        
+
         XCTAssertEqual(url, expected)
     }
-    
+
     func testGeneratedURLs() {
         self.continueAfterFailure = false
-        
+
         for urlString in testURLs {
             guard let url = URLParser.parseURL(from: urlString) else {
                 XCTFail("Failed to parse valid URL: \(urlString)")
                 return
             }
-            
+
             // Test against Foundation's URL implementation
             let foundURL = Foundation.URL(string: urlString)!
-            
+
             XCTAssertEqual(url.scheme, foundURL.scheme)
             XCTAssertEqual(url.user, foundURL.user)
             XCTAssertEqual(url.password, foundURL.password)
@@ -66,94 +66,93 @@ class URLParseSampleTests: XCTestCase {
             XCTAssertEqual(url.fragment, foundURL.fragment)
         }
     }
-    
+
     func testParseIPV4() throws {
         let lexer = Lexer(input: "255.255.255.255")
-        
+
         try XCTAssertEqual(lexer.consumeString { try $0.ipv4Address() }, "255.255.255.255")
-        
+
         let lexerFail = Lexer(input: "255.255.255.256")
-        
+
         XCTAssertThrowsError(try lexerFail.ipv4Address())
     }
-    
+
     func testParsePath() throws {
         do {
             let lexer = Lexer(input: "/a//b/c")
             try XCTAssertEqual(lexer.consumeString { try $0.path() }, "/a//b/c")
         }
-        
+
         do {
             let lexer = Lexer(input: "a//b/c")
             try XCTAssertEqual(lexer.consumeString { try $0.path() }, "a//b/c")
         }
-        
+
         do {
             let lexer = Lexer(input: "//b/c") // path-absolute = "/" [ segment-nz *( "/" segment ) ]
             try XCTAssertEqual(lexer.consumeString { try $0.path() }, "/")
         }
     }
-    
+
     func testParseURI() throws {
         do {
             let lexer = Lexer(input: "http://www.google.com")
             try XCTAssertEqual(lexer.URI(), "http://www.google.com")
         }
-        
+
         do {
             let lexer = Lexer(input: "http://google")
             try XCTAssertEqual(lexer.URI(), "http://google")
         }
-        
+
         do {
             let lexer = Lexer(input: "http://www.google.com/search?q=123#abc")
             try XCTAssertEqual(lexer.URI(), "http://www.google.com/search?q=123#abc")
         }
-        
+
         do {
             let lexer = Lexer(input: "http://www.google.com:80/")
             try XCTAssertEqual(lexer.URI(), "http://www.google.com:80/")
         }
-        
+
         do {
             let lexer = Lexer(input: "http://www.google.com:/")
             try XCTAssertEqual(lexer.URI(), "http://www.google.com:/")
         }
-        
+
         do {
             let lexer = Lexer(input: "https://51.176.251.128:9/&@=/;/%ED/@#")
             try XCTAssertEqual(lexer.URI(), "https://51.176.251.128:9/&@=/;/%ED/@#")
         }
     }
-    
+
     func testParseURIFull() {
         continueAfterFailure = false
-        
+
         for url in testURLs {
             let lexer = Lexer(input: url)
             guard let parsedURI = try? lexer.URI() else {
                 XCTFail("Failed to parse valid URL: \(url)")
                 return
             }
-            
+
             XCTAssertEqual(String(parsedURI), url)
         }
     }
-    
+
     func testParseURIPerformance() {
         // Try running with optimizations on, too!
+        let multiURLs = repeatElement(testURLs, count: 10).flatMap { $0 }
         measure {
-            let multiURLs = repeatElement(testURLs, count: 10).flatMap { $0 }
             for url in multiURLs {
-                let lexer = Lexer(input: url)
-                _=try? lexer.URI()
+                _=URLParser.parseURL(from: url)
             }
         }
     }
-    
+
     func testParseURIPerformance_FoundationURL() {
+        let multiURLs = repeatElement(testURLs, count: 10).flatMap { $0 }
         measure {
-            let multiURLs = repeatElement(testURLs, count: 10).flatMap { $0 }
             for url in multiURLs {
                 _=URL(string: url)
             }

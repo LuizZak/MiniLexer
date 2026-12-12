@@ -7,9 +7,9 @@ public extension Lexer {
     /// for.
     @inlinable
     func consume(while predicate: (Atom) throws -> Bool) rethrows -> Substring {
-        let index = inputIndex
+        let range = startRange()
         try advance(while: predicate)
-        return inputString[index..<inputIndex]
+        return range.string()
     }
 
     /// Consumes the entire buffer from the current point up until the last
@@ -25,6 +25,24 @@ public extension Lexer {
         return inputString[inputIndex..<endIndex]
     }
 
+    /// Consumes the input string while a given atom is found.
+    /// Stops when reaching end-of-string, or the when the atom is no longer found.
+    @inlinable
+    func consume(while atom: Atom) -> Substring {
+        let range = startRange()
+        advance(while: atom)
+        return range.string()
+    }
+
+    /// Consumes the input string until a given atom is found.
+    /// Stops when reaching end-of-string, or the when the atom is found.
+    @inlinable
+    func consume(until atom: Atom) -> Substring {
+        let range = startRange()
+        advance(until: atom)
+        return range.string()
+    }
+
     /// Consumes the input string while a given predicate returns false.
     /// Stops when reaching end-of-string, or the when the predicate returns true.
     ///
@@ -32,9 +50,9 @@ public extension Lexer {
     /// for.
     @inlinable
     func consume(until predicate: (Atom) throws -> Bool) rethrows -> Substring {
-        let index = inputIndex
+        let range = startRange()
         try advance(until: predicate)
-        return inputString[index..<inputIndex]
+        return range.string()
     }
 
     /// Returns a string that starts from the current input index, all the way

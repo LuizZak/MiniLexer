@@ -361,7 +361,7 @@ extension Lexer {
     @inlinable
     public func findNext(_ atom: Atom) -> Index? {
         return withTemporaryIndex {
-            advance(until: { $0 == atom })
+            advance(until: atom)
 
             if inputIndex != inputString.endIndex {
                 return inputIndex
