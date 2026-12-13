@@ -12,9 +12,7 @@ public extension Lexer {
     @inlinable
     func optional(using block: (Lexer) throws -> Bool) -> Bool {
         do {
-            let (res, index) = try withTemporaryIndex {
-                (try block(self), inputIndex)
-            }
+            let (res, index) = try withIndexAfter(performing: block)
 
             if !res {
                 return false
@@ -83,7 +81,7 @@ public extension Lexer {
         var rounds = 0
         repeat {
             do {
-                let (passed, index) = try withTemporaryIndex {
+                let (passed, index) = try withTemporaryIndex { lexer in
                     (try block(self, rounds), inputIndex)
                 }
                 if !passed {

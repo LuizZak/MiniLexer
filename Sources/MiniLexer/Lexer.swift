@@ -156,12 +156,12 @@ public final class Lexer {
     /// Performs temporary index changes inside a given closure.
     /// Any changes to this parser's state are undone after the method returns.
     @inlinable
-    public func withTemporaryIndex<T, E>(changes: () throws(E) -> T) throws(E) -> T {
+    public func withTemporaryIndex<T, E>(changes: (Lexer) throws(E) -> T) throws(E) -> T {
         let backtrack = backtracker()
         defer {
             backtrack.backtrack(lexer: self)
         }
-        return try changes()
+        return try changes(self)
     }
 
     /// Attempts to perform throwable changes to the parser while inside a given
@@ -170,10 +170,10 @@ public final class Lexer {
     /// In case the `changes` block succeed, the method returns its return value
     /// and doesn't rewind.
     @inlinable
-    public func rewindOnFailure<T, E>(changes: () throws(E) -> T) throws(E) -> T {
+    public func rewindOnFailure<T, E>(changes: (Lexer) throws(E) -> T) throws(E) -> T {
         let backtrack = backtracker()
         do {
-            return try changes()
+            return try changes(self)
         } catch {
             backtrack.backtrack(lexer: self)
             throw error
@@ -186,8 +186,8 @@ public final class Lexer {
     /// Can be used to record index after changes are made in conjunction to
     /// `withTemporaryIndex`
     @inlinable
-    public func withIndexAfter<T, E>(performing changes: () throws(E) -> T) throws(E) -> (T, Lexer.Index) {
-        return (try changes(), inputIndex)
+    public func withIndexAfter<T, E>(performing changes: (Lexer) throws(E) -> T) throws(E) -> (T, Lexer.Index) {
+        return (try changes(self), inputIndex)
     }
 
     /// Returns a backtracker that is able to return the state of this lexer back
@@ -360,10 +360,10 @@ extension Lexer {
     @inlinable
     public func findNext(_ atom: Atom) -> Index? {
         return withTemporaryIndex {
-            advance(until: atom)
+            $0.advance(until: atom)
 
-            if inputIndex != inputString.endIndex {
-                return inputIndex
+            if $0.inputIndex != $0.inputString.endIndex {
+                return $0.inputIndex
             }
 
             return nil
@@ -396,19 +396,19 @@ extension Lexer {
             return nil
         }
 
-        return withTemporaryIndex {
-            while inputIndex != endIndex {
-                guard let index = findNext(start) else {
+        return withTemporaryIndex { lexer in
+            while lexer.inputIndex != lexer.endIndex {
+                guard let index = lexer.findNext(start) else {
                     return nil
                 }
 
-                inputIndex = index
+                lexer.inputIndex = index
 
-                if checkNext(matches: string) {
+                if lexer.checkNext(matches: string) {
                     return inputIndex
                 }
 
-                _ = safeAdvance()
+                _ = lexer.safeAdvance()
             }
 
             return nil

@@ -58,6 +58,7 @@ public extension Lexer {
 
     /// Returns if the next characters in the read buffer equal to `match` according
     /// to the specified string comparison rules.
+    @inlinable
     func checkNext<S: StringProtocol>(matches match: S, options: String.CompareOptions = .literal) -> Bool {
         guard let endIndex = inputString.index(inputIndex, offsetBy: match.count, limitedBy: inputString.endIndex) else {
             return false
@@ -75,6 +76,7 @@ public extension Lexer {
     /// current stream position does not match the given string.
     /// By default, the lexer does a `literal`, character-by-character match,
     /// which can be overridden by specifying the `options` parameter.
+    @inlinable
     func advanceIf<S: StringProtocol>(equals string: S, options: String.CompareOptions = .literal) -> Bool {
         guard let endIndex = inputString.index(inputIndex, offsetBy: string.count, limitedBy: inputString.endIndex) else {
             return false
@@ -94,6 +96,19 @@ public extension Lexer {
 
         return false
     }
+
+    /// Advances the stream if the current atom under it matches the given atom.
+    /// The method checks the match, does nothing while returning false if the
+    /// current stream position does not match the given atom.
+    @inlinable
+    func advanceIf(atom: Atom) -> Bool {
+        if safeIsNextChar(equalTo: atom) {
+            unsafeAdvance()
+            return true
+        }
+
+        return false
+    }
 }
 
 // MARK: - Unsafe/throwing operations
@@ -102,7 +117,7 @@ public extension Lexer {
     /// Throws an EoF error if the current offset is at the end of the character
     /// stream.
     @inlinable
-    func advance() throws {
+    func advance() throws(LexerError) {
         if isEof() {
             throw endOfStringError()
         }
@@ -162,10 +177,11 @@ public extension Lexer {
         unsafeAdvance()
     }
 
-    /// If the next characters in the read buffer do not amount to `match`, an
-    /// error is thrown.
+    /// If the next characters in the read buffer do not equal `match`, an error
+    /// is thrown.
     ///
     /// The buffer advances if the string matches the current read buffer.
+    @inlinable
     func consume<S: StringProtocol>(match: S, options: String.CompareOptions = .literal) throws(LexerError) {
         if !advanceIf(equals: match, options: options) {
             throw unexpectedStringError("Expected '\(match)'")

@@ -49,7 +49,7 @@ public extension LexerGrammarRule {
         do {
             let start = lexer.inputIndex
 
-            let end: Lexer.Index = try lexer.withTemporaryIndex {
+            let end: Lexer.Index = try lexer.withTemporaryIndex { lexer in
                 try stepThroughApplying(on: lexer)
                 return lexer.inputIndex
             }
@@ -62,7 +62,7 @@ public extension LexerGrammarRule {
 
     func passes(in lexer: Lexer) -> Bool {
         do {
-            _=try lexer.withTemporaryIndex {
+            _=try lexer.withTemporaryIndex { lexer in
                 try stepThroughApplying(on: lexer)
             }
 

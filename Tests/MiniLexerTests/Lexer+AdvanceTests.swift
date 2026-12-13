@@ -2,7 +2,6 @@ import XCTest
 import MiniLexer
 
 class Lexer_AdvanceTests: XCTestCase {
-
     func testAdvance() throws {
         let lexer = Lexer(input: "abc")
         let expectedIndex = lexer.inputString.index(after: lexer.inputString.startIndex)
@@ -249,4 +248,52 @@ class Lexer_AdvanceTests: XCTestCase {
 
         try lexer.advanceLength(1)
     }
+
+    func testAdvanceIfEquals() throws {
+        let lexer = Lexer(input: "a")
+
+        XCTAssertTrue(lexer.advanceIf(equals: "a"))
+
+        assertIndex(lexer, 1)
+    }
+
+    func testAdvanceIfEqualsNonMatching() throws {
+        let lexer = Lexer(input: "a")
+
+        XCTAssertFalse(lexer.advanceIf(equals: "b"))
+
+        assertIndex(lexer, 0)
+    }
+
+    func testAdvanceIfEqualsCaseInsensitive() throws {
+        let lexer = Lexer(input: "a")
+
+        XCTAssertTrue(lexer.advanceIf(equals: "A", options: .caseInsensitive))
+
+        assertIndex(lexer, 1)
+    }
+
+    func testAdvanceIfAtom() throws {
+        let lexer = Lexer(input: "a")
+
+        XCTAssertTrue(lexer.advanceIf(atom: "a"))
+
+        assertIndex(lexer, 1)
+    }
+
+    func testAdvanceIfAtomNonMatching() throws {
+        let lexer = Lexer(input: "a")
+
+        XCTAssertFalse(lexer.advanceIf(atom: "b"))
+
+        assertIndex(lexer, 0)
+    }
+}
+
+// MARK: - Test Internals
+
+private func assertIndex(_ lexer: Lexer, _ expectedIndex: Int, line: UInt = #line) {
+    let index = lexer.inputString.index(lexer.inputString.startIndex, offsetBy: expectedIndex)
+
+    XCTAssertEqual(lexer.inputIndex, index, line: line)
 }

@@ -145,11 +145,9 @@ class TokenizerTests: XCTestCase {
         do {
             try sut.advance(over: .comma)
             XCTFail("Should have thrown")
-        } catch let error as LexerError {
+        } catch {
             XCTAssertEqual(error.description(withOffsetsIn: sut.lexer.inputString),
                            "Error at line 1 column 1: Expected token ',' but found '('")
-        } catch {
-            XCTFail("Unexpected error \(error)")
         }
     }
 
@@ -159,11 +157,9 @@ class TokenizerTests: XCTestCase {
         do {
             try sut.advance(overTokenType: .comma)
             XCTFail("Should have thrown")
-        } catch let error as LexerError {
+        } catch {
             XCTAssertEqual(error.description(withOffsetsIn: sut.lexer.inputString),
                            "Error at line 1 column 1: Expected token ',' but found '('")
-        } catch {
-            XCTFail("Unexpected error \(error)")
         }
     }
 

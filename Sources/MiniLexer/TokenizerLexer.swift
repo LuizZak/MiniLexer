@@ -49,7 +49,7 @@ open class TokenizerLexer<T: TokenProtocol> {
     public func skipToken() {
         ensureLexerIndexConsistent()
 
-        let length: Int = lexer.withTemporaryIndex {
+        let length: Int = lexer.withTemporaryIndex { lexer in
             lexer.skipWhitespace()
             return current.length(in: lexer)
         }
@@ -173,11 +173,11 @@ open class TokenizerLexer<T: TokenProtocol> {
     }
 
     private func readToken() {
-        lexer.withTemporaryIndex {
+        lexer.withTemporaryIndex { lexer in
             lexer.skipWhitespace()
 
             // Check all available tokens
-            guard let token = lexer.withTemporaryIndex(changes: { T.tokenType(at: lexer) }) else {
+            guard let token = lexer.withTemporaryIndex(changes: {  T.tokenType(at: $0) }) else {
                 current = T.eofToken
                 return
             }

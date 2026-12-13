@@ -10,14 +10,10 @@ import XCTest
 import MiniLexer
 
 class URLParseSampleTests: XCTestCase {
-
-    func testSimpleParse() {
+    func testSimpleParse() throws {
         let urlString = "http://www.google.com/search?q=123"
 
-        guard let url = URLParser.parseURL(from: urlString) else {
-            XCTFail("Failed to parse URL")
-            return
-        }
+        let url = try URLParser.parseURL(from: urlString)
 
         let expected =
             URLParseSample.URL(scheme: "http", host: "www.google.com", path: "/search",
@@ -33,26 +29,20 @@ class URLParseSampleTests: XCTestCase {
         XCTAssertNil(url.fragment)
     }
 
-    func testEdgeCases() {
+    func testEdgeCases() throws {
         let urlString = "https://le-1.gov"
-        guard let url = URLParser.parseURL(from: urlString) else {
-            XCTFail("Failed to parse URL")
-            return
-        }
+
+        let url = try URLParser.parseURL(from: urlString)
 
         let expected = URLParseSample.URL(scheme: "https", host: "le-1.gov")
-
         XCTAssertEqual(url, expected)
     }
 
-    func testGeneratedURLs() {
+    func testGeneratedURLs() throws {
         self.continueAfterFailure = false
 
         for urlString in testURLs {
-            guard let url = URLParser.parseURL(from: urlString) else {
-                XCTFail("Failed to parse valid URL: \(urlString)")
-                return
-            }
+            let url = try URLParser.parseURL(from: urlString)
 
             // Test against Foundation's URL implementation
             let foundURL = Foundation.URL(string: urlString)!
@@ -145,7 +135,7 @@ class URLParseSampleTests: XCTestCase {
         let multiURLs = repeatElement(testURLs, count: 10).flatMap { $0 }
         measure {
             for url in multiURLs {
-                _=URLParser.parseURL(from: url)
+                _=try? URLParser.parseURL(from: url)
             }
         }
     }

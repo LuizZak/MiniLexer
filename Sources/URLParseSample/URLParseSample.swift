@@ -42,7 +42,7 @@ public struct URL: Hashable, Codable, Sendable {
 public class URLParser {
 
     /// RFC 1738 & 3986 URL parser
-    public static func parseURL(from string: String) -> URL? {
+    public static func parseURL(from string: String) throws -> URL {
         func tostr<S: StringProtocol>(_ input: S?) -> String? {
             guard let input = input else {
                 return nil
@@ -53,103 +53,98 @@ public class URLParser {
             return String(input)
         }
 
-        do {
-            let lexer = Lexer(input: string)
+        let lexer = Lexer(input: string)
 
-            var scheme: Substring?
-            var user: Substring?
-            var password: Substring?
-            var host: Substring?
-            var port: Int?
-            var path: Substring?
-            var query: Substring?
-            var fragment: Substring?
+        var scheme: Substring?
+        var user: Substring?
+        var password: Substring?
+        var host: Substring?
+        var port: Int?
+        var path: Substring?
+        var query: Substring?
+        var fragment: Substring?
 
-            // <scheme> := [a-z\+\-\.]+
-            scheme = try lexer.consumeString { lexer in
-                while true {
-                    let peek = try lexer.peek()
-                    guard Lexer.isLetter(peek) || peek == "+" || peek == "-" || peek == "." else {
-                        if peek == ":" {
-                            return
-                        }
-                        throw lexer.unexpectedCharacterError(char: peek, "Expected Scheme")
+        // <scheme> := [a-z\+\-\.]+
+        scheme = try lexer.consumeString { lexer throws(LexerError) in
+            while true {
+                let peek = try lexer.peek()
+                guard Lexer.isLetter(peek) || peek == "+" || peek == "-" || peek == "." else {
+                    if peek == ":" {
+                        return
                     }
 
-                    try lexer.advance()
-                }
-            }
-
-            // Skip ':'
-            try lexer.advance()
-
-            // `//<user>:<password>@<host>:<port>/<url-path>`
-
-            // Skip '//'
-            try lexer.advance(expectingCurrent: "/")
-            try lexer.advance(expectingCurrent: "/")
-
-            // Check if we have a user:password specifier
-            let hasUserPass: Bool = lexer.withTemporaryIndex {
-                lexer.advance(until: { $0 == "@" || $0 == "/" })
-
-                return lexer.safeIsNextChar(equalTo: "@")
-            }
-
-            if hasUserPass {
-                user = lexer.consume(until: { $0 == "@" || $0 == ":" })
-
-                if try lexer.peek() == ":" { // Password
-                    try lexer.advance() // Skip ':'
-                    password = lexer.consume(until: "@")
+                    throw lexer.unexpectedCharacterError(char: peek, "Expected Scheme")
                 }
 
-                try lexer.advance() // Skip '@'
+                try lexer.advance()
             }
-
-            // Detect IPv6 address
-            if try lexer.peek() == "[" {
-                host = lexer.consume(until: "]")
-                try lexer.advance() // Skip ']'
-            } else {
-                host = lexer.consume(until: { $0 == "/" || $0 == ":" })
-            }
-
-            // Detect port
-            if lexer.safeIsNextChar(equalTo: ":") {
-                try lexer.advance() // Skip ':'
-                port = Int(try lexer.parse(with: GrammarRule.digit+))
-            }
-
-            // End here, without path
-            if lexer.isEof() {
-                return URL(scheme: tostr(scheme), user: tostr(user),
-                           password: tostr(password), host: tostr(host),
-                           port: port)
-            }
-
-            // Continue on w/ URL path
-            path = lexer.consume(until: { $0 == "#" || $0 == "?" })
-
-            // Check query
-            if lexer.safeIsNextChar(equalTo: "?") {
-                try lexer.advance() // Skip '?'
-                query = lexer.consume(until: "#")
-            }
-
-            // Check fragment
-            if lexer.safeIsNextChar(equalTo: "#") {
-                try lexer.advance() // Skip '#'
-                fragment = lexer.consumeRemaining()
-            }
-
-            return URL(scheme: tostr(scheme), user: tostr(user),
-                       password: tostr(password), host: tostr(host), port: port,
-                       path: tostr(path), query: tostr(query),
-                       fragment: tostr(fragment))
-        } catch {
-            return nil
         }
+
+        // Skip ':'
+        try lexer.advance()
+
+        // `//<user>:<password>@<host>:<port>/<url-path>`
+
+        // Skip '//'
+        try lexer.advance(expectingCurrent: "/")
+        try lexer.advance(expectingCurrent: "/")
+
+        // Check if we have a user:password specifier
+        let hasUserPass: Bool = lexer.withTemporaryIndex { lexer in
+            lexer.advance(until: { $0 == "@" || $0 == "/" })
+
+            return lexer.safeIsNextChar(equalTo: "@")
+        }
+
+        if hasUserPass {
+            user = lexer.consume(until: { $0 == "@" || $0 == ":" })
+
+            if lexer.advanceIf(atom: ":") { // Password
+                password = lexer.consume(until: "@")
+            }
+
+            try lexer.advance() // Skip '@'
+        }
+
+        // Detect IPv6 address
+        if try lexer.peek() == "[" {
+            host = lexer.consume(until: "]")
+            try lexer.advance() // Skip ']'
+        } else {
+            host = lexer.consume(until: { $0 == "/" || $0 == ":" })
+        }
+
+        // Detect port
+        if lexer.advanceIf(atom: ":") {
+            port = Int(try lexer.parse(with: GrammarRule.digit+))
+        }
+
+        // End here, without path
+        if lexer.isEof() {
+            return URL(scheme: tostr(scheme), user: tostr(user),
+                        password: tostr(password), host: tostr(host),
+                        port: port)
+        }
+
+        // Continue on w/ URL path
+        path = lexer.consume(until: { $0 == "#" || $0 == "?" })
+
+        // Check query
+        if lexer.advanceIf(atom: "?") {
+            query = lexer.consume(until: "#")
+        }
+
+        // Check fragment
+        if lexer.advanceIf(atom: "#") {
+            fragment = lexer.consumeRemaining()
+        }
+
+        return URL(
+            scheme: tostr(scheme), user: tostr(user),
+            password: tostr(password), host: tostr(host), port: port,
+            path: tostr(path), query: tostr(query),
+            fragment: tostr(fragment)
+        )
     }
 }
 

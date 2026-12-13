@@ -176,9 +176,9 @@ class LexerTests: XCTestCase {
         try sut.advance()
 
         let prevIndex = sut.inputIndex
-        let char = try sut.withTemporaryIndex { () -> Lexer.Atom in
-            try sut.advance()
-            return try sut.next()
+        let char = try sut.withTemporaryIndex { lexer -> Lexer.Atom in
+            try lexer.advance()
+            return try lexer.next()
         }
 
         XCTAssertEqual(char, "c")
@@ -189,13 +189,9 @@ class LexerTests: XCTestCase {
         let sut = Lexer(input: "abc")
         let prevIndex = sut.inputIndex
 
-        do {
-            try sut.withTemporaryIndex { () -> Void in
-                try sut.advance()
-                throw sut.endOfStringError()
-            }
-        } catch {
-
+        try? sut.withTemporaryIndex { lexer -> Void in
+            try lexer.advance()
+            throw lexer.endOfStringError()
         }
 
         XCTAssertEqual(sut.inputIndex, prevIndex)

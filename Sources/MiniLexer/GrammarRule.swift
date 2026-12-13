@@ -284,7 +284,7 @@ public enum GrammarRule: LexerGrammarRule, Equatable, ExpressibleByUnicodeScalar
             var indexAfter: Lexer.Index?
             for rule in rules {
                 do {
-                    let res = try lexer.withTemporaryIndex { () -> Lexer.Index in
+                    let res = try lexer.withTemporaryIndex { lexer -> Lexer.Index in
                         try rule.stepThroughApplying(on: lexer)
                         return lexer.inputIndex
                     }
@@ -347,7 +347,7 @@ public enum GrammarRule: LexerGrammarRule, Equatable, ExpressibleByUnicodeScalar
             return false
 
         case .sequence(let rules), .directSequence(let rules):
-            return lexer.withTemporaryIndex {
+            return lexer.withTemporaryIndex { lexer in
                 // If the first consumer works, assume the remaining will as well
                 // and try on.
                 // This will aid in avoiding extreme recursions.
