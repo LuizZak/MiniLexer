@@ -279,7 +279,6 @@ public extension TokenizerLexer where T: TokenWrapper {
 
         return tok
     }
-
 }
 
 public protocol TokenWrapper: TokenProtocol {
