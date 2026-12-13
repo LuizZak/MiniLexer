@@ -30,7 +30,7 @@ public protocol LexerGrammarRule {
     /// Returns the maximal length this grammar rule can consume from a given lexer,
     /// if successful.
     ///
-    /// Returns nil, if an error ocurred while consuming the rule.
+    /// Returns nil, if an error occurred while consuming the rule.
     func maximumLength(in lexer: Lexer) -> Int?
 
     /// Returns `true` if this grammar rule validates effectively when applied on
