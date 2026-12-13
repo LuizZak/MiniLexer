@@ -11,18 +11,14 @@ public extension Lexer {
     @discardableResult
     @inlinable
     mutating func optional(using block: (inout Lexer) throws -> Bool) -> Bool {
-        do {
-            let (res, index) = try withIndexAfter(performing: block)
-
-            if !res {
-                return false
-            }
-
-            inputIndex = index
-            return true
-        } catch {
+        var copy = self
+        guard let (res, index) = try? copy.withIndexAfter(performing: block), res else {
             return false
         }
+
+        inputIndex = index
+
+        return true
     }
 
     /// Tries to read exactly `count` rounds lexer w/ the given `block`, stopping
@@ -64,6 +60,9 @@ public extension Lexer {
             if min == max {
                 throw LexerError.miscellaneous("Expected \(min) rounds, received \(n)")
             }
+            if max == Int.max {
+                throw LexerError.miscellaneous("Expected at least \(min) rounds, received \(n)")
+            }
             throw LexerError.miscellaneous("Expected between \(min) and \(max) rounds, received \(n)")
         }
     }
@@ -79,17 +78,18 @@ public extension Lexer {
     @inlinable
     mutating func performGreedyRounds(block: (inout Lexer, Int) throws -> Bool) -> Int {
         var rounds = 0
+
         repeat {
+            let lastIndex = inputIndex
             do {
-                let (passed, index) = try withTemporaryIndex { lexer in
-                    (try block(&lexer, rounds), lexer.inputIndex)
-                }
+                let passed = try block(&self, rounds)
                 if !passed {
+                    inputIndex = lastIndex
                     break
                 }
                 rounds += 1
-                inputIndex = index
             } catch {
+                inputIndex = lastIndex
                 break
             }
         } while true
@@ -105,25 +105,21 @@ public extension Lexer {
     /// when parsing fails across closure attempts.
     @inlinable
     mutating func matchFirst(withEither options: (inout Lexer) throws -> Void...) throws {
-        var lastError: Error?
-        for option in options {
-            if optional(using: { lexer -> Bool in
-                do {
-                    try option(&lexer)
-                } catch {
-                    lastError = error
-                    throw error
-                }
-                return true
-            }) {
-                return
+        guard let last = options.last else {
+            throw LexerError.genericParseError
+        }
+
+        for option in options.dropLast() {
+            let copy = self
+            do {
+                return try option(&self)
+            } catch {
+                self = copy
             }
         }
 
-        if let error = lastError {
-            throw error
-        }
-
-        throw LexerError.genericParseError
+        var copy = self
+        try last(&copy)
+        self = copy
     }
 }

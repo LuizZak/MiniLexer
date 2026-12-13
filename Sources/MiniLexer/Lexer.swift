@@ -170,8 +170,7 @@ public struct Lexer {
     public mutating func rewindOnFailure<T, E>(changes: (inout Lexer) throws(E) -> T) throws(E) -> T {
         let copy = self
         do {
-            let result = try changes(&self)
-            return result
+            return try changes(&self)
         } catch {
             self.inputIndex = copy.inputIndex
             throw error
@@ -296,15 +295,7 @@ extension Lexer {
     /// Method starts searching from current read index.
     @inlinable
     public func findNext(_ atom: Atom) -> Index? {
-        return withTemporaryIndex {
-            $0.advance(until: atom)
-
-            if $0.inputIndex == $0.inputString.endIndex {
-                return nil
-            }
-
-            return $0.inputIndex
-        }
+        inputSource[inputIndex...].firstIndex(of: atom)
     }
 
     /// Skips all chars until the next occurrence of a given char.
@@ -343,7 +334,7 @@ extension Lexer {
     @inlinable
     public mutating func skipToNext<S: StringProtocol>(string: S) throws(LexerError) {
         guard let index = findNext(string: string) else {
-            throw LexerError.notFound("Expected to find \(string) but it was not found.")
+            throw LexerError.notFound("Expected to find '\(string)' but it was not found.")
         }
 
         inputIndex = index
