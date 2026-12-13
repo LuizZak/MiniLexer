@@ -45,7 +45,6 @@ public struct URL: Hashable, Codable, Sendable {
 }
 
 public class URLParser {
-
     /// RFC 1738 & 3986 URL parser
     public static func parseURL(from string: String) throws -> URL {
         func tostr(_ input: Substring?) -> String? {
@@ -264,10 +263,9 @@ extension Lexer {
     mutating func authority() throws {
         // Try to find '@', then match user info
         if findNext("@") != nil {
-            optional { lexer in
-                _=try lexer.userinfo()
+            _=tryLex { lexer in
+                try lexer.userinfo()
                 try lexer.advance(expectingCurrent: "@")
-                return true
             }
         }
 
@@ -301,17 +299,11 @@ extension Lexer {
     /// ```
     @inlinable
     mutating func host() throws {
-        if optional(using: { lexer -> Bool in
-            try lexer.regName()
-            return true
-        }) {
+        if tryLex(using: { lexer in try lexer.regName() }) {
             return
         }
 
-        if optional(using: { lexer -> Bool in
-            try lexer.ipv4Address()
-            return true
-        }) {
+        if tryLex(using: { lexer in try lexer.ipv4Address() }) {
             return
         }
 
@@ -357,7 +349,7 @@ extension Lexer {
     /// ```
     @inlinable
     mutating func h16() throws {
-        try expect(between: 1, max: 4) { lexer -> Bool in
+        try expect(between: 1, max: 4) { lexer in
             if !lexer.safeNextCharPasses(with: Lexer.isHexdig) {
                 return false
             }
@@ -414,7 +406,7 @@ extension Lexer {
     /// ```
     @inlinable
     mutating func regName() throws {
-        try expect(atLeast: 0) { (lexer) -> Bool in
+        try expect(atLeast: 0) { lexer in
             if lexer.safeNextCharPasses(with: Lexer.isUnreserved) ||
                 lexer.safeNextCharPasses(with: Lexer.isSubDelim) {
                 try lexer.advance()
@@ -426,7 +418,6 @@ extension Lexer {
             return true
         }
     }
-
 
     /// ```
     /// path          = path-abempty    ; begins with "/" or is empty
@@ -455,11 +446,11 @@ extension Lexer {
     /// ```
     @inlinable
     mutating func pathAbEmpty() throws {
-        try expect(atLeast: 0, of: { (lexer) -> Bool in
+        try expect(atLeast: 0) { lexer in
             try lexer.advance(expectingCurrent: "/")
             try lexer.segment()
             return true
-        })
+        }
     }
 
     /// ```
@@ -469,15 +460,13 @@ extension Lexer {
     mutating func pathAbsolute() throws {
         try advance(expectingCurrent: "/")
 
-        optional { lexer -> Bool in
+        _=tryLex { lexer in
             try lexer.segmentNz()
-            try lexer.expect(atLeast: 0, of: { (lexer) -> Bool in
+            try lexer.expect(atLeast: 0) { lexer in
                 try lexer.advance(expectingCurrent: "/")
                 try lexer.segment()
                 return true
-            })
-
-            return true
+            }
         }
     }
 
@@ -487,11 +476,11 @@ extension Lexer {
     @inlinable
     mutating func pathNoScheme() throws {
         try segmentNzNc()
-        try expect(atLeast: 0, of: { (lexer) -> Bool in
+        try expect(atLeast: 0) { lexer in
             try lexer.advance(expectingCurrent: "/")
             try lexer.segment()
             return true
-        })
+        }
     }
 
     /// ```
@@ -500,11 +489,11 @@ extension Lexer {
     @inlinable
     mutating func pathRootless() throws {
         try segmentNz()
-        try expect(atLeast: 0, of: { (lexer) -> Bool in
+        try expect(atLeast: 0) { lexer in
             try lexer.advance(expectingCurrent: "/")
             try lexer.segment()
             return true
-        })
+        }
     }
 
     /// ```
@@ -527,10 +516,10 @@ extension Lexer {
     /// ```
     @inlinable
     mutating func segment() throws {
-        try expect(atLeast: 0, of: { lexer in
+        try expect(atLeast: 0) { lexer in
             try lexer.pchar()
             return true
-        })
+        }
     }
 
     /// ```
@@ -538,10 +527,10 @@ extension Lexer {
     /// ```
     @inlinable
     mutating func segmentNz() throws {
-        try expect(atLeast: 1, of: { lexer in
+        try expect(atLeast: 1) { lexer in
             try lexer.pchar()
             return true
-        })
+        }
     }
 
     /// ```
@@ -550,10 +539,10 @@ extension Lexer {
     /// ```
     @inlinable
     mutating func segmentNzNc() throws {
-        try expect(atLeast: 1, of: { lexer in
+        try expect(atLeast: 1) { lexer in
             let p = try lexer.consumeString { try $0.pchar() }
             return p != ":"
-        })
+        }
     }
 
     /// ```
@@ -570,7 +559,7 @@ extension Lexer {
     /// ```
     @inlinable
     mutating func fragment() throws {
-        try expect(atLeast: 0) { (lexer) -> Bool in
+        try expect(atLeast: 0) { lexer in
             let p = try lexer.peek()
             if p == "/" || p == "?" {
                 try lexer.advance()
@@ -614,7 +603,6 @@ extension Lexer {
 
 /// URI syntax atoms
 public extension Lexer {
-
     /// ```
     /// unreserved = ALPHA / DIGIT / "-" / "." / "_" / "~"
     /// ```
@@ -653,7 +641,6 @@ public extension Lexer {
 
 /// RFC Core ABNF rules
 public extension Lexer {
-
     /// ```
     /// HEXDIG         =  DIGIT / "A" / "B" / "C" / "D" / "E" / "F"
     /// ```

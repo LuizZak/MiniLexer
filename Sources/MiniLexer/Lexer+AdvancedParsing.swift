@@ -21,6 +21,20 @@ public extension Lexer {
         return true
     }
 
+    /// Attempts to lex using a given closure, returning `true` if the block succeeds,
+    /// or `false`, leaving the state unchanged if it throws.
+    @inlinable
+    mutating func tryLex(using block: (inout Lexer) throws -> Void) -> Bool {
+        var copy = self
+        do {
+            try block(&copy)
+            self = copy
+            return true
+        } catch {
+            return false
+        }
+    }
+
     /// Tries to read exactly `count` rounds lexer w/ the given `block`, stopping
     /// at the first read attempt that results in a thrown error, or when it
     /// returns `false`.
