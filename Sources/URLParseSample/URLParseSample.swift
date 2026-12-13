@@ -106,7 +106,7 @@ public class URLParser {
         }
 
         // Detect IPv6 address
-        if try lexer.peek() == "[" {
+        if lexer.advanceIf(atom: "[") {
             host = lexer.consume(until: "]")
             try lexer.advance() // Skip ']'
         } else {

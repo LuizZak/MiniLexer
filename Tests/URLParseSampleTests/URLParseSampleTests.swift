@@ -57,6 +57,34 @@ class URLParseSampleTests: XCTestCase {
         XCTAssertEqual(url.fragment, "abc")
     }
 
+    func testIPV6Parse() throws {
+        let urlString = "http://user:abc@[2001:db8:a0b:12f0::1]:3333/search?q=123#abc"
+
+        let url = try URLParser.parseURL(from: urlString)
+
+        let expected = URLParseSample.URL(
+            scheme: "http",
+            user: "user",
+            password: "abc",
+            host: "2001:db8:a0b:12f0::1",
+            port: 3333,
+            path: "/search",
+            query: "q=123",
+            fragment: "abc"
+        )
+
+        XCTAssertEqual(url, expected)
+
+        XCTAssertEqual(url.user, "user")
+        XCTAssertEqual(url.password, "abc")
+        XCTAssertEqual(url.scheme, "http")
+        XCTAssertEqual(url.host, "2001:db8:a0b:12f0::1")
+        XCTAssertEqual(url.port, 3333)
+        XCTAssertEqual(url.path, "/search")
+        XCTAssertEqual(url.query, "q=123")
+        XCTAssertEqual(url.fragment, "abc")
+    }
+
     func testEdgeCases() throws {
         let urlString = "https://le-1.gov"
 
