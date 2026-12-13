@@ -8,10 +8,6 @@ public protocol LexerGrammarRule {
     /// and error reporting
     var ruleDescription: String { get }
 
-    /// Returns `true` if this rule contains any subrule that is recursive, or if
-    /// this rule is recursive itself.
-    var containsRecursiveRule: Bool { get }
-
     /// Consumes the required rule from a lexer.
     /// Simply catches a substring from the lexer's current position all the way
     /// to its later index after a call to `LexerGrammarRule.parse(with:)`
@@ -73,7 +69,6 @@ public extension LexerGrammarRule {
     }
 }
 
-
 /// Type-erasing type over `LexerGrammarRule`
 public struct AnyGrammarRule<T>: LexerGrammarRule {
     public typealias Result = T
@@ -91,13 +86,10 @@ public struct AnyGrammarRule<T>: LexerGrammarRule {
         return _ruleDescription()
     }
 
-    public let containsRecursiveRule: Bool
-
     /// Creates a type-erased AnyGrammarRule<T> over a given grammar rule.
     @inlinable
     public init<U: LexerGrammarRule>(_ rule: U) where U.Result == T {
         _ruleDescription = { rule.ruleDescription }
-        containsRecursiveRule = rule.containsRecursiveRule
         _consume = rule.consume(from:)
         _stepThroughApplying = rule.stepThroughApplying(on:)
         _canConsume = rule.canConsume(from:)
@@ -110,7 +102,6 @@ public struct AnyGrammarRule<T>: LexerGrammarRule {
     @inlinable
     public init<U: LexerGrammarRule, S: StringProtocol>(rule: U, transformer: @escaping (S, Lexer.Index) throws -> T) where U.Result == S {
         _ruleDescription = { rule.ruleDescription }
-        containsRecursiveRule = rule.containsRecursiveRule
         _consume = { lexer in
             let index = lexer.inputIndex
             let res = try rule.consume(from: lexer)

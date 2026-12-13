@@ -177,7 +177,7 @@ open class TokenizerLexer<T: TokenProtocol> {
             lexer.skipWhitespace()
 
             // Check all available tokens
-            guard let token = lexer.withTemporaryIndex(changes: {  T.tokenType(at: $0) }) else {
+            guard let token = lexer.withTemporaryIndex(changes: { T.tokenType(at: $0) }) else {
                 current = T.eofToken
                 return
             }

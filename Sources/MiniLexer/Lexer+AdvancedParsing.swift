@@ -34,7 +34,7 @@ public extension Lexer {
     /// `false`, an error is thrown.
     @inlinable
     func expect(exactly count: Int, of block: (Lexer) throws -> Bool) throws {
-        return try expect(between: count, max: count, of: block)
+        try expect(between: count, max: count, of: block)
     }
 
     /// Tries to read as much as possible of the lexer w/ the given `block`,
@@ -46,7 +46,7 @@ public extension Lexer {
     /// `false`, an error is thrown.
     @inlinable
     func expect(atLeast count: Int, of block: (Lexer) throws -> Bool) throws {
-        return try expect(between: count, max: Int.max, of: block)
+        try expect(between: count, max: Int.max, of: block)
     }
 
     /// Tries to read between the given range #-count of rounds of the lexer w/

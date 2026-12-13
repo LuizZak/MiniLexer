@@ -1,13 +1,13 @@
 import Foundation
 
-/// Specifies basic grammar rules that can be used to create potent grammar parsers.
+/// Specifies basic grammar rules that can be used to create non-recursive
+/// grammar parsers.
 ///
 /// - digit: A digit from [0-9].
 /// - letter: A lowercase or uppercase letter [a-zA-Z]
 /// - whitespace: A whitespace specifier [\s\t\r\n]
 /// - char: A single unicode character
 /// - keyword: A string keyword
-/// - recursive: A grammar rule that has a recursion on itself
 /// - namedRule: Encapsulates a grammar rule with a semantic name, useful during
 ///     debugging.
 /// - optional: Parses a rule if it's available, but safely ignores if not.
@@ -22,13 +22,12 @@ import Foundation
 /// - directSequence: Attempts to parse a sequence of rules taking into consideration
 /// any whitespace between the tokens. Fails if an unexpected whitespace is found
 /// between rules.
-public enum GrammarRule: LexerGrammarRule, Equatable, ExpressibleByUnicodeScalarLiteral, ExpressibleByArrayLiteral {
+public enum GrammarRule: LexerGrammarRule, Equatable, ExpressibleByUnicodeScalarLiteral, ExpressibleByArrayLiteral, Sendable {
     case digit
     case letter
     case whitespace
     case char(Lexer.Atom)
     case keyword(String)
-    case recursive(RecursiveGrammarRule)
     indirect case namedRule(name: String, GrammarRule)
     indirect case optional(GrammarRule)
     indirect case oneOrMore(GrammarRule)
@@ -41,7 +40,7 @@ public enum GrammarRule: LexerGrammarRule, Equatable, ExpressibleByUnicodeScalar
     internal var requiresParenthesis: Bool {
         switch self {
         case .digit, .letter, .whitespace, .oneOrMore, .zeroOrMore, .optional,
-             .keyword, .char, .recursive, .namedRule, .or:
+             .keyword, .char, .namedRule, .or:
             return false
         case .sequence, .directSequence:
             return true
@@ -52,30 +51,10 @@ public enum GrammarRule: LexerGrammarRule, Equatable, ExpressibleByUnicodeScalar
     internal var requiresParenthesisInRegex: Bool {
         switch self {
         case .digit, .letter, .oneOrMore, .zeroOrMore, .optional,
-             .keyword, .char, .recursive, .namedRule, .or:
+             .keyword, .char, .namedRule, .or:
             return false
         case .whitespace, .sequence, .directSequence:
             return true
-        }
-    }
-
-    @inlinable
-    public var containsRecursiveRule: Bool {
-        switch self {
-        case .digit, .letter, .whitespace, .char, .keyword:
-            return false
-
-        case .recursive:
-            return true
-
-        case .namedRule(_, let rule),
-             .optional(let rule),
-             .oneOrMore(let rule),
-             .zeroOrMore(let rule):
-            return rule.containsRecursiveRule
-
-        case .or(let rules), .sequence(let rules), .directSequence(let rules):
-            return rules.contains(where: { $0.containsRecursiveRule })
         }
     }
 
@@ -96,9 +75,6 @@ public enum GrammarRule: LexerGrammarRule, Equatable, ExpressibleByUnicodeScalar
 
         case .keyword(let str):
             return "'\(str)'"
-
-        case .recursive(let rec):
-            return rec.ruleName
 
         case .namedRule(let name, _):
             return name
@@ -126,8 +102,10 @@ public enum GrammarRule: LexerGrammarRule, Equatable, ExpressibleByUnicodeScalar
 
         case .or(let rules):
             return "(\(rules.map { $0.ruleDescription }.joined(separator: " | ")))"
+
         case .sequence(let rules):
             return rules.map { $0.ruleDescription }.joined(separator: " ")
+
         case .directSequence(let rules):
             return rules.map { $0.ruleDescription }.joined(separator: "")
         }
@@ -164,6 +142,7 @@ public enum GrammarRule: LexerGrammarRule, Equatable, ExpressibleByUnicodeScalar
             }
 
             return
+
         case .sequence(let rules):
             guard let first = rules.first else {
                 return
@@ -187,6 +166,7 @@ public enum GrammarRule: LexerGrammarRule, Equatable, ExpressibleByUnicodeScalar
             }
 
             return
+
         default:
             break
         }
@@ -217,21 +197,21 @@ public enum GrammarRule: LexerGrammarRule, Equatable, ExpressibleByUnicodeScalar
                 throw lexer.unexpectedStringError("Expected \(ruleDescription)")
             }
 
-        case .recursive(let rec):
-            try rec.stepThroughApplying(on: lexer)
-
         case .oneOrMore(let subRule):
             // Micro-optimization for .digit, .letter, .whitespace and .char rules
             switch subRule {
             case .digit:
                 try lexer.advance(validatingCurrent: Lexer.isDigit)
                 lexer.advance(while: Lexer.isDigit)
+
             case .letter:
                 try lexer.advance(validatingCurrent: Lexer.isLetter)
                 lexer.advance(while: Lexer.isLetter)
+
             case .whitespace:
                 try lexer.advance(validatingCurrent: Lexer.isWhitespace)
                 lexer.advance(while: Lexer.isWhitespace)
+
             case .char(let ch):
                 try lexer.advance(expectingCurrent: ch)
                 lexer.advance(while: { $0 == ch })
@@ -256,12 +236,15 @@ public enum GrammarRule: LexerGrammarRule, Equatable, ExpressibleByUnicodeScalar
             switch subRule {
             case .digit:
                 lexer.advance(while: Lexer.isDigit)
+
             case .letter:
                 lexer.advance(while: Lexer.isLetter)
+
             case .whitespace:
                 lexer.advance(while: Lexer.isWhitespace)
+
             case .char(let ch):
-                lexer.advance(while: { $0 == ch })
+                lexer.advance(while: ch)
 
             default:
                 if !subRule.canConsume(from: lexer) {
@@ -312,8 +295,10 @@ public enum GrammarRule: LexerGrammarRule, Equatable, ExpressibleByUnicodeScalar
         switch self {
         case .digit:
             return lexer.safeNextCharPasses(with: Lexer.isDigit)
+
         case .letter:
             return lexer.safeNextCharPasses(with: Lexer.isLetter)
+
         case .whitespace:
             return lexer.safeNextCharPasses(with: Lexer.isWhitespace)
 
@@ -328,9 +313,6 @@ public enum GrammarRule: LexerGrammarRule, Equatable, ExpressibleByUnicodeScalar
 
         case .namedRule(_, let rule),
              .oneOrMore(let rule):
-            return rule.canConsume(from: lexer)
-
-        case .recursive(let rule):
             return rule.canConsume(from: lexer)
 
         case .zeroOrMore, .optional:
@@ -390,9 +372,6 @@ public enum GrammarRule: LexerGrammarRule, Equatable, ExpressibleByUnicodeScalar
         case .keyword(let str):
             return escapeRegex("\(str)")
 
-        case .recursive:
-            fatalError("Cannot generate regex for recursive grammar rules")
-
         case .namedRule(_, let rule):
             return rule.regexString()
 
@@ -419,8 +398,10 @@ public enum GrammarRule: LexerGrammarRule, Equatable, ExpressibleByUnicodeScalar
 
         case .or(let rules):
             return "(\(rules.map { $0.regexString() }.joined(separator: "|")))"
+
         case .sequence(let rules):
             return rules.map { $0.regexString() }.joined(separator: "\\s*")
+
         case .directSequence(let rules):
             return rules.map { $0.regexString() }.joined(separator: "")
         }
@@ -440,59 +421,5 @@ public enum GrammarRule: LexerGrammarRule, Equatable, ExpressibleByUnicodeScalar
         } catch {
             return string
         }
-    }
-}
-
-extension RecursiveGrammarRule: Equatable {
-    public static func ==(lhs: RecursiveGrammarRule, rhs: RecursiveGrammarRule) -> Bool {
-        return lhs === rhs
-    }
-}
-
-/// Allows recursion into a `GrammarRule` node
-public final class RecursiveGrammarRule: LexerGrammarRule {
-    private var _rule: GrammarRule
-
-    public var ruleName: String
-
-    public var ruleDescription: String {
-        return _rule.ruleDescription
-    }
-
-    public var containsRecursiveRule: Bool {
-        return true
-    }
-
-    public init(ruleName: String, rule: GrammarRule) {
-        self.ruleName = ruleName
-        self._rule = rule
-    }
-
-    public func setRule(rule: GrammarRule) {
-        self._rule = rule
-    }
-
-    public func consume(from lexer: Lexer) throws -> Substring {
-        return try _rule.consume(from: lexer)
-    }
-
-    public func stepThroughApplying(on lexer: Lexer) throws {
-        try _rule.stepThroughApplying(on: lexer)
-    }
-
-    public func canConsume(from lexer: Lexer) -> Bool {
-        return _rule.canConsume(from: lexer)
-    }
-
-    /// Calls a block that takes a recursive grammar rule and must return a grammar
-    /// rule that uses it somewhere.
-    ///
-    /// The static method then takes care of properly tying up the recursion semantics.
-    public static func create(named: String, _ block: (RecursiveGrammarRule) -> GrammarRule) -> GrammarRule {
-        let _recursive = RecursiveGrammarRule(ruleName: named, rule: .digit)
-        _recursive.setRule(rule: block(_recursive))
-        let recursive = GrammarRule.recursive(_recursive)
-
-        return recursive
     }
 }

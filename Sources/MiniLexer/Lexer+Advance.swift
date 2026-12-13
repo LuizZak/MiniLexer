@@ -166,7 +166,7 @@ public extension Lexer {
     /// The method throws an error if the current character returns false for the
     /// given closure, or advances to the next position, if it does.
     ///
-    /// Calling when `isEoF() == true` results in an error thrown
+    /// Calling when `isEoF() == true` results in an error thrown.
     @inlinable
     func advance(validatingCurrent predicate: (Atom) throws -> Bool) throws {
         let next = try peek()
