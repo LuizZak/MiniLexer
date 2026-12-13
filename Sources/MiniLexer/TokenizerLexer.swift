@@ -1,12 +1,10 @@
 /// A tokenizer lexer provides tokenization support by wrapping a bare text lexer
 /// with token recognition capabilities through a parametrized token type.
-open class TokenizerLexer<T: TokenProtocol> {
-    public typealias Token = T
-
+open class TokenizerLexer<Token: TokenProtocol> {
     /// Used to check and re-tokenize a lexer if its index is changed externally.
     private var lastLexerIndex: Lexer.Index?
 
-    private var current: T = T.eofToken
+    private var current: Token = Token.eofToken
 
     /// The lexer associated with this tokenizer lexer
     public var lexer: Lexer
@@ -16,7 +14,7 @@ open class TokenizerLexer<T: TokenProtocol> {
     public var isEof: Bool {
         ensureLexerIndexConsistent()
 
-        return current == T.eofToken
+        return current == Token.eofToken
     }
 
     /// Initializes this tokenizer with a given lexer.
@@ -30,12 +28,12 @@ open class TokenizerLexer<T: TokenProtocol> {
     }
 
     /// Gets all remaining tokens
-    public func allTokens() -> [T] {
+    public func allTokens() -> [Token] {
         return Array(makeIterator())
     }
 
     /// Returns the current token and advances to the next token.
-    public func nextToken() -> T {
+    public func nextToken() -> Token {
         defer {
             skipToken()
         }
@@ -60,7 +58,7 @@ open class TokenizerLexer<T: TokenProtocol> {
                     try $0.advanceLength(length)
                 } catch {
                     _=$0.consumeRemaining()
-                    current = T.eofToken
+                    current = Token.eofToken
                 }
             }
         }
@@ -71,7 +69,7 @@ open class TokenizerLexer<T: TokenProtocol> {
     /// Attempts to advance from the current point, reading a given token.
     /// If the token cannot be matched, an error is thrown.
     @discardableResult
-    public func advance(over token: T) throws(LexerError) -> T {
+    public func advance(over token: Token) throws(LexerError) -> Token {
         ensureLexerIndexConsistent()
 
         if current != token {
@@ -92,7 +90,7 @@ open class TokenizerLexer<T: TokenProtocol> {
     /// - Returns: The token read that passed through the predicate.
     /// - Throws: A `LexerError` in case the predicate returns false.
     @discardableResult
-    public func advance(matching predicate: (T) -> Bool) throws(LexerError) -> T {
+    public func advance(matching predicate: (Token) -> Bool) throws(LexerError) -> Token {
         ensureLexerIndexConsistent()
 
         if !predicate(current) {
@@ -107,19 +105,19 @@ open class TokenizerLexer<T: TokenProtocol> {
     }
 
     /// Returns the current token.
-    public func token() -> T {
+    public func token() -> Token {
         ensureLexerIndexConsistent()
 
         return current
     }
 
     /// Returns `true` iff the current token is the one provided.
-    public func token(is type: T) -> Bool {
+    public func token(is type: Token) -> Bool {
         return token() == type
     }
 
     /// Returns `true` if the current token passes a given predicate
-    public func token(matches predicate: (T) -> Bool) -> Bool {
+    public func token(matches predicate: (Token) -> Bool) -> Bool {
         return predicate(token())
     }
 
@@ -129,7 +127,7 @@ open class TokenizerLexer<T: TokenProtocol> {
     /// The iterator finishes iterating before returning the end-of-file token.
     ///
     /// - Returns: An iterator for reading the tokens from this lexer.
-    public func makeIterator() -> AnyIterator<T> {
+    public func makeIterator() -> AnyIterator<Token> {
         ensureLexerIndexConsistent()
 
         return AnyIterator {
@@ -146,7 +144,7 @@ open class TokenizerLexer<T: TokenProtocol> {
     /// The method stops such that the next token is the first token the closure
     /// returned false to.
     /// The method returns automatically when end-of-file is reached.
-    public func advance<E>(until predicate: (T) throws(E) -> Bool) throws(E) {
+    public func advance<E>(until predicate: (Token) throws(E) -> Bool) throws(E) {
         while !isEof {
             if try predicate(token()) {
                 return
@@ -177,8 +175,8 @@ open class TokenizerLexer<T: TokenProtocol> {
             lexer.skipWhitespace()
 
             // Check all available tokens
-            guard let token = lexer.withTemporaryIndex(changes: { T.tokenType(at: $0) }) else {
-                current = T.eofToken
+            guard let token = lexer.withTemporaryIndex(changes: { Token.tokenType(at: $0) }) else {
+                current = Token.eofToken
                 return
             }
 
@@ -210,7 +208,7 @@ open class TokenizerLexer<T: TokenProtocol> {
     public class Backtrack {
         let lexer: TokenizerLexer
         let index: Lexer.Index
-        let token: T
+        let token: Token
 
         fileprivate init(lexer: TokenizerLexer) {
             self.lexer = lexer
@@ -227,26 +225,26 @@ open class TokenizerLexer<T: TokenProtocol> {
     }
 }
 
-public extension TokenizerLexer where T: TokenWrapper {
+public extension TokenizerLexer where Token: TokenWrapper {
     /// Returns `true` iff the current token is the one provided.
-    func tokenType(is type: T.Token) -> Bool {
+    func tokenType(is type: Token.Token) -> Bool {
         return tokenType() == type
     }
 
     /// Returns `true` if the current token type passes a given predicate
-    func tokenType(matches predicate: (T.Token) -> Bool) -> Bool {
+    func tokenType(matches predicate: (Token.Token) -> Bool) -> Bool {
         return predicate(tokenType())
     }
 
     /// Return the current token's type
-    func tokenType() -> T.Token {
+    func tokenType() -> Token.Token {
         return token().tokenType
     }
 
     /// Attempts to advance from the current point, reading a given token type.
     /// If the token cannot be matched, an error is thrown.
     @discardableResult
-    func advance(overTokenType tokenType: T.Token) throws(LexerError) -> T {
+    func advance(overTokenType tokenType: Token.Token) throws(LexerError) -> Token {
         if self.tokenType() != tokenType {
             throw lexer.syntaxError("Expected token '\(tokenType.tokenString)' but found '\(self.tokenType().tokenString)'")
         }
@@ -264,7 +262,7 @@ public extension TokenizerLexer where T: TokenWrapper {
     /// Returns the token read, or nil, in case the current token is not of the
     /// provided type.
     @discardableResult
-    func consumeToken(ifTypeIs type: T.Token) -> T? {
+    func consumeToken(ifTypeIs type: Token.Token) -> Token? {
         let tok = self.token()
 
         if tok.tokenType != type {
