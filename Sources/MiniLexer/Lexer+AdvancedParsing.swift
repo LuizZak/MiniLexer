@@ -10,7 +10,7 @@ public extension Lexer {
     /// `true`).
     @discardableResult
     @inlinable
-    func optional(using block: (Lexer) throws -> Bool) -> Bool {
+    mutating func optional(using block: (inout Lexer) throws -> Bool) -> Bool {
         do {
             let (res, index) = try withIndexAfter(performing: block)
 
@@ -33,7 +33,7 @@ public extension Lexer {
     /// If `!= count` rounds have been performed before the block failed/returned
     /// `false`, an error is thrown.
     @inlinable
-    func expect(exactly count: Int, of block: (Lexer) throws -> Bool) throws {
+    mutating func expect(exactly count: Int, of block: (inout Lexer) throws -> Bool) throws {
         try expect(between: count, max: count, of: block)
     }
 
@@ -45,7 +45,7 @@ public extension Lexer {
     /// If `< count` rounds have been performed before the block failed/returned
     /// `false`, an error is thrown.
     @inlinable
-    func expect(atLeast count: Int, of block: (Lexer) throws -> Bool) throws {
+    mutating func expect(atLeast count: Int, of block: (inout Lexer) throws -> Bool) throws {
         try expect(between: count, max: Int.max, of: block)
     }
 
@@ -57,8 +57,8 @@ public extension Lexer {
     /// If `< min` or `> max` rounds have been performed before the block
     /// failed/returned `false`, an error is thrown.
     @inlinable
-    func expect(between min: Int, max: Int, of block: (Lexer) throws -> Bool) throws {
-        let n = performGreedyRounds(block: { (l, r) in try r < max && block(l) })
+    mutating func expect(between min: Int, max: Int, of block: (inout Lexer) throws -> Bool) throws {
+        let n = performGreedyRounds(block: { (l, r) in try r < max && block(&l) })
 
         if n < min || n > max {
             if min == max {
@@ -77,12 +77,12 @@ public extension Lexer {
     ///
     /// The read head is then reset to before the last attempt.
     @inlinable
-    func performGreedyRounds(block: (Lexer, Int) throws -> Bool) -> Int {
+    mutating func performGreedyRounds(block: (inout Lexer, Int) throws -> Bool) -> Int {
         var rounds = 0
         repeat {
             do {
                 let (passed, index) = try withTemporaryIndex { lexer in
-                    (try block(self, rounds), inputIndex)
+                    (try block(&lexer, rounds), lexer.inputIndex)
                 }
                 if !passed {
                     break
@@ -104,12 +104,12 @@ public extension Lexer {
     /// The method automatically deals w/ backtracking to the current position
     /// when parsing fails across closure attempts.
     @inlinable
-    func matchFirst(withEither options: (Lexer) throws -> Void...) throws {
+    mutating func matchFirst(withEither options: (inout Lexer) throws -> Void...) throws {
         var lastError: Error?
         for option in options {
             if optional(using: { lexer -> Bool in
                 do {
-                    try option(lexer)
+                    try option(&lexer)
                 } catch {
                     lastError = error
                     throw error

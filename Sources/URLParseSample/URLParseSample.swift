@@ -24,9 +24,14 @@ public struct URL: Hashable, Codable, Sendable {
     public var fragment: String?
 
     public init(
-        scheme: String? = nil, user: String? = nil, password: String? = nil,
-        host: String? = nil, port: Int? = nil, path: String? = nil,
-        query: String? = nil, fragment: String? = nil
+        scheme: String? = nil,
+        user: String? = nil,
+        password: String? = nil,
+        host: String? = nil,
+        port: Int? = nil,
+        path: String? = nil,
+        query: String? = nil,
+        fragment: String? = nil
     ) {
         self.scheme = scheme
         self.user = user
@@ -43,17 +48,11 @@ public class URLParser {
 
     /// RFC 1738 & 3986 URL parser
     public static func parseURL(from string: String) throws -> URL {
-        func tostr<S: StringProtocol>(_ input: S?) -> String? {
-            guard let input = input else {
-                return nil
-            }
-            if let string = input as? String {
-                return string
-            }
-            return String(input)
+        func tostr(_ input: Substring?) -> String? {
+            input.map(String.init)
         }
 
-        let lexer = Lexer(input: string)
+        var lexer = Lexer(input: string)
 
         var scheme: Substring?
         var user: Substring?
@@ -121,9 +120,13 @@ public class URLParser {
 
         // End here, without path
         if lexer.isEof() {
-            return URL(scheme: tostr(scheme), user: tostr(user),
-                        password: tostr(password), host: tostr(host),
-                        port: port)
+            return URL(
+                scheme: tostr(scheme),
+                user: tostr(user),
+                password: tostr(password),
+                host: tostr(host),
+                port: port
+            )
         }
 
         // Continue on w/ URL path
@@ -140,9 +143,13 @@ public class URLParser {
         }
 
         return URL(
-            scheme: tostr(scheme), user: tostr(user),
-            password: tostr(password), host: tostr(host), port: port,
-            path: tostr(path), query: tostr(query),
+            scheme: tostr(scheme),
+            user: tostr(user),
+            password: tostr(password),
+            host: tostr(host),
+            port: port,
+            path: tostr(path),
+            query: tostr(query),
             fragment: tostr(fragment)
         )
     }
@@ -153,7 +160,7 @@ extension Lexer {
     /// URI           = scheme ":" hier-part [ "?" query ] [ "#" fragment ]
     /// ```
     @inlinable
-    func URI() throws -> Substring {
+    mutating func URI() throws -> Substring {
         return try consumeString { lexer in
             try lexer.scheme()
             try lexer.advance(expectingCurrent: ":")
@@ -177,7 +184,7 @@ extension Lexer {
     ///               / path-empty
     /// ```
     @inlinable
-    func hierPart() throws {
+    mutating func hierPart() throws {
         // Implementation detail: matches rules for relativePart()
         try relativePart()
     }
@@ -186,7 +193,7 @@ extension Lexer {
     /// absolute-URI  = scheme ":" hier-part [ "?" query ]
     /// ```
     @inlinable
-    func absoluteURI() throws {
+    mutating func absoluteURI() throws {
         try scheme()
         try advance(expectingCurrent: ":")
         try hierPart()
@@ -201,7 +208,7 @@ extension Lexer {
     /// relative-ref  = relative-part [ "?" query ] [ "#" fragment ]
     /// ```
     @inlinable
-    func relativeRef() throws {
+    mutating func relativeRef() throws {
         try relativePart()
 
         if safeIsNextChar(equalTo: "?") {
@@ -221,7 +228,7 @@ extension Lexer {
     ///               / path-empty
     /// ```
     @inlinable
-    func relativePart() throws {
+    mutating func relativePart() throws {
         try advance(expectingCurrent: "/")
 
         if safeIsNextChar(equalTo: "/") {
@@ -244,7 +251,7 @@ extension Lexer {
     /// scheme        = ALPHA *( ALPHA / DIGIT / "+" / "-" / "." )
     /// ```
     @inlinable
-    func scheme() throws {
+    mutating func scheme() throws {
         try advance(validatingCurrent: Lexer.isLetter)
 
         advance(while: { Lexer.isAlphanumeric($0) || $0 == "+" || $0 == "-" || $0 == "." })
@@ -254,7 +261,7 @@ extension Lexer {
     /// authority     = [ userinfo "@" ] host [ ":" port ]
     /// ```
     @inlinable
-    func authority() throws {
+    mutating func authority() throws {
         // Try to find '@', then match user info
         if findNext("@") != nil {
             optional { lexer in
@@ -276,7 +283,7 @@ extension Lexer {
     /// userinfo      = *( unreserved / pct-encoded / sub-delims / ":" )
     /// ```
     @inlinable
-    func userinfo() throws {
+    mutating func userinfo() throws {
         try expect(atLeast: 0) { lexer in
             let c = try lexer.peek()
             if Lexer.isUnreserved(c) || Lexer.isSubDelim(c) || c == ":" {
@@ -293,7 +300,7 @@ extension Lexer {
     /// host          = IP-literal / IPv4address / reg-name
     /// ```
     @inlinable
-    func host() throws {
+    mutating func host() throws {
         if optional(using: { lexer -> Bool in
             try lexer.regName()
             return true
@@ -315,7 +322,7 @@ extension Lexer {
     /// port          = *DIGIT
     /// ```
     @inlinable
-    func port() {
+    mutating func port() {
         advance(while: Lexer.isDigit)
     }
 
@@ -337,7 +344,7 @@ extension Lexer {
     ///               / [ *6( h16 ":" ) h16 ] "::"
     /// ```
     @inlinable
-    func ipLiteral() throws {
+    mutating func ipLiteral() throws {
         try advance(expectingCurrent: "[")
 
         advance(until: "]")
@@ -349,7 +356,7 @@ extension Lexer {
     /// h16           = 1*4HEXDIG
     /// ```
     @inlinable
-    func h16() throws {
+    mutating func h16() throws {
         try expect(between: 1, max: 4) { lexer -> Bool in
             if !lexer.safeNextCharPasses(with: Lexer.isHexdig) {
                 return false
@@ -364,7 +371,7 @@ extension Lexer {
     /// ls32          = ( h16 ":" h16 ) / IPv4address
     /// ```
     @inlinable
-    func ls32() throws {
+    mutating func ls32() throws {
         do {
             try ipv4Address()
         } catch {
@@ -378,7 +385,7 @@ extension Lexer {
     /// IPv4address   = dec-octet "." dec-octet "." dec-octet "." dec-octet
     /// ```
     @inlinable
-    func ipv4Address() throws {
+    mutating func ipv4Address() throws {
         for _ in 0..<3 {
             try decOctet()
             try advance(expectingCurrent: ".")
@@ -395,7 +402,7 @@ extension Lexer {
     ///               / "25" %x30-35          ; 250-255
     /// ```
     @inlinable
-    func decOctet() throws {
+    mutating func decOctet() throws {
         let i = try parse(with: Int.tokenLexer)
         if i < 0 || i > 255 {
             throw LexerError.miscellaneous("Expected integer between 0 and 255, found \(i) instead.")
@@ -406,7 +413,7 @@ extension Lexer {
     /// reg-name      = *( unreserved / pct-encoded / sub-delims )
     /// ```
     @inlinable
-    func regName() throws {
+    mutating func regName() throws {
         try expect(atLeast: 0) { (lexer) -> Bool in
             if lexer.safeNextCharPasses(with: Lexer.isUnreserved) ||
                 lexer.safeNextCharPasses(with: Lexer.isSubDelim) {
@@ -429,7 +436,7 @@ extension Lexer {
     ///               / path-empty      ; zero characters
     /// ```
     @inlinable
-    func path() throws {
+    mutating func path() throws {
         return try matchFirst(withEither: { lexer in
             try lexer.pathNoScheme()
         }, { lexer in
@@ -447,10 +454,10 @@ extension Lexer {
     /// path-abempty  = *( "/" segment )
     /// ```
     @inlinable
-    func pathAbEmpty() throws {
+    mutating func pathAbEmpty() throws {
         try expect(atLeast: 0, of: { (lexer) -> Bool in
             try lexer.advance(expectingCurrent: "/")
-            try segment()
+            try lexer.segment()
             return true
         })
     }
@@ -459,12 +466,12 @@ extension Lexer {
     /// path-absolute = "/" [ segment-nz *( "/" segment ) ]
     /// ```
     @inlinable
-    func pathAbsolute() throws {
+    mutating func pathAbsolute() throws {
         try advance(expectingCurrent: "/")
 
         optional { lexer -> Bool in
             try lexer.segmentNz()
-            try expect(atLeast: 0, of: { (lexer) -> Bool in
+            try lexer.expect(atLeast: 0, of: { (lexer) -> Bool in
                 try lexer.advance(expectingCurrent: "/")
                 try lexer.segment()
                 return true
@@ -478,7 +485,7 @@ extension Lexer {
     /// path-noscheme = segment-nz-nc *( "/" segment )
     /// ```
     @inlinable
-    func pathNoScheme() throws {
+    mutating func pathNoScheme() throws {
         try segmentNzNc()
         try expect(atLeast: 0, of: { (lexer) -> Bool in
             try lexer.advance(expectingCurrent: "/")
@@ -491,7 +498,7 @@ extension Lexer {
     /// path-rootless = segment-nz *( "/" segment )
     /// ```
     @inlinable
-    func pathRootless() throws {
+    mutating func pathRootless() throws {
         try segmentNz()
         try expect(atLeast: 0, of: { (lexer) -> Bool in
             try lexer.advance(expectingCurrent: "/")
@@ -504,7 +511,7 @@ extension Lexer {
     /// path-empty    = 0<pchar>
     /// ```
     @inlinable
-    func pathEmpty() throws {
+    mutating func pathEmpty() throws {
         do {
             try pchar()
 
@@ -519,7 +526,7 @@ extension Lexer {
     /// segment       = *pchar
     /// ```
     @inlinable
-    func segment() throws {
+    mutating func segment() throws {
         try expect(atLeast: 0, of: { lexer in
             try lexer.pchar()
             return true
@@ -530,7 +537,7 @@ extension Lexer {
     /// segment-nz    = 1*pchar
     /// ```
     @inlinable
-    func segmentNz() throws {
+    mutating func segmentNz() throws {
         try expect(atLeast: 1, of: { lexer in
             try lexer.pchar()
             return true
@@ -542,7 +549,7 @@ extension Lexer {
     /// ; non-zero-length segment without any colon ":"
     /// ```
     @inlinable
-    func segmentNzNc() throws {
+    mutating func segmentNzNc() throws {
         try expect(atLeast: 1, of: { lexer in
             let p = try lexer.consumeString { try $0.pchar() }
             return p != ":"
@@ -553,7 +560,7 @@ extension Lexer {
     /// query         = *( pchar / "/" / "?" )
     /// ```
     @inlinable
-    func query() throws {
+    mutating func query() throws {
         // !Implementation detail: Matches 'fragment' rule.
         try fragment()
     }
@@ -562,7 +569,7 @@ extension Lexer {
     /// fragment      = *( pchar / "/" / "?" )
     /// ```
     @inlinable
-    func fragment() throws {
+    mutating func fragment() throws {
         try expect(atLeast: 0) { (lexer) -> Bool in
             let p = try lexer.peek()
             if p == "/" || p == "?" {
@@ -580,7 +587,7 @@ extension Lexer {
     /// pct-encoded   = "%" HEXDIG HEXDIG
     /// ```
     @inlinable
-    func pctEncoded() throws {
+    mutating func pctEncoded() throws {
         if !safeIsNextChar(equalTo: "%") {
             throw LexerError.genericParseError
         }
@@ -595,7 +602,7 @@ extension Lexer {
     ///     unreserved / pct-encoded / sub-delims / ":" / "@"
     /// ```
     @inlinable
-    func pchar() throws {
+    mutating func pchar() throws {
         let p = try peek()
         if Lexer.isUnreserved(p) || Lexer.isSubDelim(p) || p == ":" || p == "@" {
             try advance()

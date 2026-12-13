@@ -4,13 +4,6 @@ import MiniLexer
 class TokenizerTests: XCTestCase {
     var sut: TokenizerLexer<TestToken>!
 
-    func testInitWithLexer() {
-        let lexer = Lexer(input: "()")
-        sut = TokenizerLexer(lexer: lexer)
-
-        XCTAssert(sut.lexer === lexer)
-    }
-
     func testTokenizeStream() {
         sut = TokenizerLexer(input: "()")
 
@@ -372,18 +365,19 @@ struct TestStructToken: TokenProtocol {
     }
 
     static func tokenType(at lexer: Lexer) -> TestStructToken? {
+        var copy = lexer
         do {
-            if lexer.safeIsNextChar(equalTo: ".") {
-                return TestStructToken(isEof: false, tokenString: try lexer.consumeLength(1))
+            if copy.safeIsNextChar(equalTo: ".") {
+                return TestStructToken(isEof: false, tokenString: try copy.consumeLength(1))
             }
-            if lexer.safeIsNextChar(equalTo: ",") {
-                return TestStructToken(isEof: false, tokenString: try lexer.consumeLength(1))
+            if copy.safeIsNextChar(equalTo: ",") {
+                return TestStructToken(isEof: false, tokenString: try copy.consumeLength(1))
             }
-            if lexer.safeIsNextChar(equalTo: "(") {
-                return TestStructToken(isEof: false, tokenString: try lexer.consumeLength(1))
+            if copy.safeIsNextChar(equalTo: "(") {
+                return TestStructToken(isEof: false, tokenString: try copy.consumeLength(1))
             }
-            if lexer.safeIsNextChar(equalTo: ")") {
-                return TestStructToken(isEof: false, tokenString: try lexer.consumeLength(1))
+            if copy.safeIsNextChar(equalTo: ")") {
+                return TestStructToken(isEof: false, tokenString: try copy.consumeLength(1))
             }
         } catch {
 
@@ -408,12 +402,16 @@ enum TestTokenWithIdentifier: String, TokenProtocol {
         switch self {
         case .openParens:
             return "("
+
         case .identifier:
             return "identifier"
+
         case .closeParens:
             return ")"
+
         case .comma:
             return ","
+
         case .eof:
             return ""
         }
@@ -423,15 +421,19 @@ enum TestTokenWithIdentifier: String, TokenProtocol {
         if lexer.safeIsNextChar(equalTo: "(") {
             return .openParens
         }
+
         if lexer.safeIsNextChar(equalTo: ")") {
             return .closeParens
         }
+
         if lexer.safeIsNextChar(equalTo: ",") {
             return .comma
         }
+
         if lexer.safeNextCharPasses(with: Lexer.isLetter) {
             return .identifier
         }
+
         return nil
     }
 
@@ -439,8 +441,10 @@ enum TestTokenWithIdentifier: String, TokenProtocol {
         switch self {
         case .openParens, .closeParens, .comma:
             return 1
+
         case .identifier:
             return TestTokenWithIdentifier.identifierLexer.maximumLength(in: lexer) ?? 0
+
         case .eof:
             return 0
         }
@@ -459,10 +463,13 @@ enum TestToken: String, TokenProtocol {
         switch self {
         case .openParens:
             return "("
+
         case .comma:
             return ","
+
         case .closeParens:
             return ")"
+
         case .eof:
             return ""
         }
@@ -472,12 +479,15 @@ enum TestToken: String, TokenProtocol {
         if lexer.safeIsNextChar(equalTo: "(") {
             return .openParens
         }
+
         if lexer.safeIsNextChar(equalTo: ",") {
             return .comma
         }
+
         if lexer.safeIsNextChar(equalTo: ")") {
             return .closeParens
         }
+
         return nil
     }
 
@@ -485,6 +495,7 @@ enum TestToken: String, TokenProtocol {
         switch self {
         case .openParens, .closeParens, .comma:
             return 1
+
         case .eof:
             return 0
         }
@@ -509,18 +520,25 @@ private enum TestToken2: TokenProtocol {
         switch self {
         case .eof:
             return ""
+
         case .comma:
             return ","
+
         case .force:
             return "force"
+
         case .color:
             return "color"
+
         case .cw:
             return "cw"
+
         case .ccw:
             return "ccw"
+
         case .integer:
             return "<integer>"
+
         case .float:
             return "<float>"
         }
@@ -530,23 +548,28 @@ private enum TestToken2: TokenProtocol {
         switch self {
         case .eof:
             return 0
+
         case .comma:
             return 1
+
         case .cw:
             return 2
+
         case .ccw:
             return 3
+
         case .force, .color:
             return 5
+
         case .integer:
             return (GrammarRule.digit+).maximumLength(in: lexer) ?? 0
+
         case .float:
             return TestToken2.floatGrammar.maximumLength(in: lexer) ?? 0
         }
     }
 
     static func tokenType(at lexer: Lexer) -> TestToken2? {
-
         if lexer.checkNext(matches: ",") {
             return .comma
         }
@@ -565,14 +588,12 @@ private enum TestToken2: TokenProtocol {
         }
 
         if lexer.safeNextCharPasses(with: Lexer.isDigit) {
-            let backtracker = lexer.backtracker()
-            lexer.advance(while: Lexer.isDigit)
+            var copy = lexer
+            copy.advance(while: Lexer.isDigit)
 
             if !lexer.safeIsNextChar(equalTo: ".") {
                 return .integer
             }
-
-            backtracker.backtrack(lexer: lexer)
         }
 
         if TestToken2.floatGrammar.passes(in: lexer) {

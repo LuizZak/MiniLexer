@@ -21,10 +21,13 @@ public func ..(lhs: GrammarRule, rhs: GrammarRule) -> GrammarRule {
     switch (lhs, rhs) {
     case let (.sequence(left), .sequence(right)):
         return .sequence(left + right)
+
     case let (.sequence(left), right):
         return .sequence(left + [right])
+
     case let (left, .sequence(right)):
         return .sequence([left] + right)
+
     case let (left, right):
         return .sequence([left, right])
     }
@@ -96,6 +99,7 @@ public func |(lhs: GrammarRule, rhs: GrammarRule) -> GrammarRule {
 
     case let (.or(l), r):
         return .or(l + [r])
+
     case let (l, .or(r)):
         return .or([l] + r)
 
@@ -119,10 +123,13 @@ public func +(lhs: GrammarRule, rhs: GrammarRule) -> GrammarRule {
     switch (lhs, rhs) {
     case let (.directSequence(left), .directSequence(right)):
         return .directSequence(left + right)
+
     case let (.directSequence(left), right):
         return .directSequence(left + [right])
+
     case let (left, .directSequence(right)):
         return .directSequence([left] + right)
+
     case let (left, right):
         return .directSequence([left, right])
     }

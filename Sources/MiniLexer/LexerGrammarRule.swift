@@ -11,11 +11,11 @@ public protocol LexerGrammarRule {
     /// Consumes the required rule from a lexer.
     /// Simply catches a substring from the lexer's current position all the way
     /// to its later index after a call to `LexerGrammarRule.parse(with:)`
-    func consume(from lexer: Lexer) throws -> Result
+    func consume(from lexer: inout Lexer) throws -> Result
 
     /// Parses with a given lexer, but does't return a result, simply advances the
     /// lexer's offset as if it was parsed by `LexerGrammarRule.consume(from:)`.
-    func stepThroughApplying(on lexer: Lexer) throws
+    func stepThroughApplying(on lexer: inout Lexer) throws
 
     /// Whether this rule can consume its required data from a given lexer.
     /// May not indicate a call to `consume(from:)` will be successful, that is,
@@ -35,8 +35,6 @@ public protocol LexerGrammarRule {
     /// Gives a better guarantee than using `canConsume(from:)` since that method
     /// does a cheaper validation of whether an initial consumption attempt can
     /// be performed without immediate failures.
-    ///
-    /// This method returns the lexer to the previous state before returning.
     func passes(in lexer: Lexer) -> Bool
 }
 
@@ -46,7 +44,7 @@ public extension LexerGrammarRule {
             let start = lexer.inputIndex
 
             let end: Lexer.Index = try lexer.withTemporaryIndex { lexer in
-                try stepThroughApplying(on: lexer)
+                try stepThroughApplying(on: &lexer)
                 return lexer.inputIndex
             }
 
@@ -59,7 +57,7 @@ public extension LexerGrammarRule {
     func passes(in lexer: Lexer) -> Bool {
         do {
             _=try lexer.withTemporaryIndex { lexer in
-                try stepThroughApplying(on: lexer)
+                try stepThroughApplying(on: &lexer)
             }
 
             return true
@@ -76,9 +74,9 @@ public struct AnyGrammarRule<T>: LexerGrammarRule {
     @usableFromInline
     internal let _ruleDescription: () -> String
     @usableFromInline
-    internal let _consume: (Lexer) throws -> T
+    internal let _consume: (inout Lexer) throws -> T
     @usableFromInline
-    internal let _stepThroughApplying: (Lexer) throws -> Void
+    internal let _stepThroughApplying: (inout Lexer) throws -> Void
     @usableFromInline
     internal let _canConsume: (Lexer) -> Bool
 
@@ -104,7 +102,7 @@ public struct AnyGrammarRule<T>: LexerGrammarRule {
         _ruleDescription = { rule.ruleDescription }
         _consume = { lexer in
             let index = lexer.inputIndex
-            let res = try rule.consume(from: lexer)
+            let res = try rule.consume(from: &lexer)
 
             return try transformer(res, index)
         }
@@ -113,13 +111,13 @@ public struct AnyGrammarRule<T>: LexerGrammarRule {
     }
 
     @inlinable
-    public func consume(from lexer: Lexer) throws -> T {
-        return try _consume(lexer)
+    public func consume(from lexer: inout Lexer) throws -> T {
+        return try _consume(&lexer)
     }
 
     @inlinable
-    public func stepThroughApplying(on lexer: Lexer) throws {
-        return try _stepThroughApplying(lexer)
+    public func stepThroughApplying(on lexer: inout Lexer) throws {
+        return try _stepThroughApplying(&lexer)
     }
 
     @inlinable

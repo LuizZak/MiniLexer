@@ -2,7 +2,6 @@ import XCTest
 import MiniLexer
 
 class LexerTests: XCTestCase {
-
     func testInitState() {
         let lexer1 = Lexer(input: "abc")
         let lexer2 = Lexer(input: "abc", index: "abc".index(after: "abc".startIndex))
@@ -15,7 +14,7 @@ class LexerTests: XCTestCase {
     }
 
     func testRewindToStart() {
-        let sut = Lexer(input: "1234")
+        var sut = Lexer(input: "1234")
         sut.inputIndex = sut.inputString.index(sut.inputIndex, offsetBy: 2)
 
         sut.rewindToStart()
@@ -24,7 +23,7 @@ class LexerTests: XCTestCase {
     }
 
     func testIsEof() throws {
-        let sut = Lexer(input: "abc")
+        var sut = Lexer(input: "abc")
 
         XCTAssertFalse(sut.isEof())
 
@@ -42,7 +41,7 @@ class LexerTests: XCTestCase {
     }
 
     func testPeekUsesOffsetForPeeking() throws {
-        let sut = Lexer(input: "abc")
+        var sut = Lexer(input: "abc")
         try sut.advance()
         try sut.advance()
 
@@ -50,14 +49,14 @@ class LexerTests: XCTestCase {
     }
 
     func testPeekThrowsErrorWhenEndOfString() {
-        let sut = Lexer(input: "abc")
+        var sut = Lexer(input: "abc")
         sut.advance(while: { _ in true })
 
         assertThrowsEof(try sut.peek()) // Throw on Eof
     }
 
     func testSafeIsNextChar() throws {
-        let sut = Lexer(input: "abc")
+        var sut = Lexer(input: "abc")
 
         XCTAssert(sut.safeIsNextChar(equalTo: "a"))
         try sut.advance()
@@ -67,7 +66,7 @@ class LexerTests: XCTestCase {
     }
 
     func testSafeIsNextCharWithOffset() throws {
-        let sut = Lexer(input: "abc")
+        var sut = Lexer(input: "abc")
 
         XCTAssert(sut.safeIsNextChar(equalTo: "b", offsetBy: 1))
         try sut.advance()
@@ -89,16 +88,20 @@ class LexerTests: XCTestCase {
     }
 
     func testFindNext() throws {
-        let sut = Lexer(input: "abc")
+        var sut = Lexer(input: "abcb")
 
         XCTAssertEqual(sut.findNext("a"), sut.inputString.startIndex)
+        XCTAssertEqual(sut.findNext("b"), sut.inputString.index(sut.inputString.startIndex, offsetBy: 1))
         XCTAssertEqual(sut.findNext("c"), sut.inputString.index(sut.inputString.startIndex, offsetBy: 2))
         XCTAssertNil(sut.findNext("0"))
-        XCTAssertEqual(sut.inputIndex, sut.inputString.startIndex)
+        try sut.advance()
+        try sut.advance()
+        XCTAssertNil(sut.findNext("a"))
+        XCTAssertEqual(sut.findNext("b"), sut.inputString.index(sut.inputString.startIndex, offsetBy: 3))
     }
 
     func testSkipToNext() throws {
-        let sut = Lexer(input: "abc")
+        var sut = Lexer(input: "abc")
         let expectedIndex = sut.inputString.index(sut.inputString.startIndex, offsetBy: 2)
 
         try sut.skipToNext("c")
@@ -107,23 +110,24 @@ class LexerTests: XCTestCase {
     }
 
     func testSkipToNextFailsIfNotFound() {
-        let sut = Lexer(input: "abc")
+        var sut = Lexer(input: "abc")
 
         XCTAssertThrowsError(try sut.skipToNext("0"))
     }
 
     func testFindNextString() throws {
-        let sut = Lexer(input: "abc sub substring def")
+        var sut = Lexer(input: "abc sub substring def abc")
 
         XCTAssertEqual(sut.findNext(string: "abc"), sut.inputString.startIndex)
         XCTAssertEqual(sut.findNext(string: "substring"), sut.inputString.index(sut.inputString.startIndex, offsetBy: 8))
         XCTAssertNil(sut.findNext(string: "0"))
         XCTAssertNil(sut.findNext(string: ""))
-        XCTAssertEqual(sut.inputIndex, sut.inputString.startIndex)
+        try sut.advance()
+        XCTAssertEqual(sut.findNext(string: "abc"), sut.inputString.index(sut.inputString.startIndex, offsetBy: 22))
     }
 
     func testSkipToNextString() throws {
-        let sut = Lexer(input: "abc sub substring def")
+        var sut = Lexer(input: "abc sub substring def")
         let expectedIndex = sut.inputString.index(sut.inputString.startIndex, offsetBy: 8)
 
         try sut.skipToNext(string: "substring")
@@ -132,19 +136,19 @@ class LexerTests: XCTestCase {
     }
 
     func testSkipToNextStringFailsIfNotFound() {
-        let sut = Lexer(input: "abc def")
+        var sut = Lexer(input: "abc def")
 
         XCTAssertThrowsError(try sut.skipToNext(string: "defg"))
     }
 
     func testSkipToNextStringFailsIfParameterIsEmpty() {
-        let sut = Lexer(input: "abc def")
+        var sut = Lexer(input: "abc def")
 
         XCTAssertThrowsError(try sut.skipToNext(string: ""))
     }
 
     func testNext() throws {
-        let sut = Lexer(input: "abc")
+        var sut = Lexer(input: "abc")
 
         XCTAssertEqual(try sut.next(), "a")
 
@@ -157,7 +161,7 @@ class LexerTests: XCTestCase {
     }
 
     func testNextUsesOffsetForReading() throws {
-        let sut = Lexer(input: "abc")
+        var sut = Lexer(input: "abc")
         try sut.advance()
         try sut.advance()
 
@@ -165,14 +169,14 @@ class LexerTests: XCTestCase {
     }
 
     func testNextThrowsWhenAtEndOfString() {
-        let sut = Lexer(input: "abc")
+        var sut = Lexer(input: "abc")
         sut.advance(while: { _ in true })
 
         assertThrowsEof(try sut.peek())
     }
 
     func testWithTemporaryIndex() throws {
-        let sut = Lexer(input: "abc")
+        var sut = Lexer(input: "abc")
         try sut.advance()
 
         let prevIndex = sut.inputIndex
@@ -195,54 +199,5 @@ class LexerTests: XCTestCase {
         }
 
         XCTAssertEqual(sut.inputIndex, prevIndex)
-    }
-
-    func testBacktracker() throws {
-        let sut = Lexer(input: "abc")
-        let bt = sut.backtracker()
-        try sut.advance()
-
-        bt.backtrack(lexer: sut)
-
-        XCTAssertEqual(sut.inputIndex, sut.inputString.startIndex)
-    }
-
-    func testBacktrackerWorksMultipleTimesInSequence() throws {
-        let sut = Lexer(input: "abc")
-        let bt = sut.backtracker()
-        try sut.advance()
-        bt.backtrack(lexer: sut)
-        try sut.advance()
-
-        bt.backtrack(lexer: sut)
-
-        XCTAssertEqual(sut.inputIndex, sut.inputString.startIndex)
-    }
-
-    func testRangeMarker() throws {
-        let sut = Lexer(input: "abc")
-        let marker = sut.startRange()
-        try sut.advance()
-
-        XCTAssertEqual(marker.range(), sut.inputString.startIndex..<sut.inputString.index(after: sut.inputString.startIndex))
-        XCTAssertEqual(marker.string(), "a")
-    }
-
-    func testRangeMarkerEmpty() throws {
-        let sut = Lexer(input: "abc")
-        let marker = sut.startRange()
-
-        XCTAssertEqual(marker.range(), sut.inputString.startIndex..<sut.inputString.startIndex)
-        XCTAssertEqual(marker.string(), "")
-    }
-
-    func testRangeMarkerReverseIndex() throws {
-        let sut = Lexer(input: "abc")
-        try sut.advanceLength(2)
-        let marker = sut.startRange()
-        sut.rewindToStart()
-
-        XCTAssertEqual(marker.range(), sut.inputString.startIndex..<sut.inputString.index(sut.inputString.startIndex, offsetBy: 2))
-        XCTAssertEqual(marker.string(), "ab")
     }
 }

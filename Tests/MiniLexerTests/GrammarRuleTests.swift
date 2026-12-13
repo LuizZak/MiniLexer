@@ -4,123 +4,123 @@ import XCTest
 public class GrammarRuleTests: XCTestCase {
     func testGrammarRuleDigit() throws {
         let rule = GrammarRule.digit
-        let lexer = Lexer(input: "123")
-        let lexer2 = Lexer(input: "abc")
+        var lexer = Lexer(input: "123")
+        var lexer2 = Lexer(input: "abc")
 
         XCTAssert(rule.canConsume(from: lexer))
         XCTAssertFalse(rule.canConsume(from: lexer2))
-        XCTAssertEqual("1", try rule.consume(from: lexer))
-        XCTAssertThrowsError(try rule.consume(from: lexer2))
+        XCTAssertEqual("1", try rule.consume(from: &lexer))
+        XCTAssertThrowsError(try rule.consume(from: &lexer2))
         XCTAssertEqual("[0-9]", rule.ruleDescription)
         XCTAssertEqual("[0-9]", rule.regexString())
     }
 
     func testGrammarRuleLetter() throws {
         let rule = GrammarRule.letter
-        let lexer = Lexer(input: "abc")
-        let lexer2 = Lexer(input: "1")
+        var lexer = Lexer(input: "abc")
+        var lexer2 = Lexer(input: "1")
 
         XCTAssert(rule.canConsume(from: lexer))
         XCTAssertFalse(rule.canConsume(from: lexer2))
-        XCTAssertEqual("a", try rule.consume(from: lexer))
-        XCTAssertThrowsError(try rule.consume(from: lexer2))
+        XCTAssertEqual("a", try rule.consume(from: &lexer))
+        XCTAssertThrowsError(try rule.consume(from: &lexer2))
         XCTAssertEqual("[a-zA-Z]", rule.ruleDescription)
         XCTAssertEqual("[a-zA-Z]", rule.regexString())
     }
 
     func testGrammarRuleWhitespace() throws {
         let rule = GrammarRule.whitespace
-        let lexer = Lexer(input: " ")
-        let lexer2 = Lexer(input: "1")
+        var lexer = Lexer(input: " ")
+        var lexer2 = Lexer(input: "1")
 
         XCTAssert(rule.canConsume(from: lexer))
         XCTAssertFalse(rule.canConsume(from: lexer2))
-        XCTAssertEqual(" ", try rule.consume(from: lexer))
-        XCTAssertThrowsError(try rule.consume(from: lexer2))
+        XCTAssertEqual(" ", try rule.consume(from: &lexer))
+        XCTAssertThrowsError(try rule.consume(from: &lexer2))
         XCTAssertEqual("[\\s\\t\\r\\n]", rule.ruleDescription)
         XCTAssertEqual("\\s", rule.regexString())
     }
 
     func testGrammarRuleChar() throws {
         let rule = GrammarRule.char("@")
-        let lexer1 = Lexer(input: "@test")
-        let lexer2 = Lexer(input: " @test")
-        let lexer3 = Lexer(input: "test")
-        let lexer4 = Lexer(input: "")
+        var lexer1 = Lexer(input: "@test")
+        var lexer2 = Lexer(input: " @test")
+        var lexer3 = Lexer(input: "test")
+        var lexer4 = Lexer(input: "")
 
-        XCTAssertEqual("@", try rule.consume(from: lexer1))
-        XCTAssertThrowsError(try rule.consume(from: lexer2))
-        XCTAssertThrowsError(try rule.consume(from: lexer3))
-        XCTAssertThrowsError(try rule.consume(from: lexer4))
+        XCTAssertEqual("@", try rule.consume(from: &lexer1))
+        XCTAssertThrowsError(try rule.consume(from: &lexer2))
+        XCTAssertThrowsError(try rule.consume(from: &lexer3))
+        XCTAssertThrowsError(try rule.consume(from: &lexer4))
         XCTAssertEqual("'@'", rule.ruleDescription)
         XCTAssertEqual("@", rule.regexString())
     }
 
     func testGrammarRuleKeyword() throws {
         let rule = GrammarRule.keyword("test")
-        let lexer1 = Lexer(input: "test")
-        let lexer2 = Lexer(input: " test test")
-        let lexer3 = Lexer(input: "tes")
-        let lexer4 = Lexer(input: "testtest")
+        var lexer1 = Lexer(input: "test")
+        var lexer2 = Lexer(input: " test test")
+        var lexer3 = Lexer(input: "tes")
+        var lexer4 = Lexer(input: "testtest")
 
-        XCTAssertEqual("test", try rule.consume(from: lexer1))
-        XCTAssertThrowsError(try rule.consume(from: lexer2))
-        XCTAssertThrowsError(try rule.consume(from: lexer3))
-        XCTAssertEqual("test", try rule.consume(from: lexer4))
+        XCTAssertEqual("test", try rule.consume(from: &lexer1))
+        XCTAssertThrowsError(try rule.consume(from: &lexer2))
+        XCTAssertThrowsError(try rule.consume(from: &lexer3))
+        XCTAssertEqual("test", try rule.consume(from: &lexer4))
         XCTAssertEqual("'test'", rule.ruleDescription)
         XCTAssertEqual("test", rule.regexString())
     }
 
     func testGrammarNamedRule() throws {
         let rule = GrammarRule.namedRule(name: "number", .digit+)
-        let lexer1 = Lexer(input: "123")
-        let lexer2 = Lexer(input: "a")
+        var lexer1 = Lexer(input: "123")
+        var lexer2 = Lexer(input: "a")
 
-        XCTAssertEqual("123", try rule.consume(from: lexer1))
-        XCTAssertThrowsError(try rule.consume(from: lexer2))
+        XCTAssertEqual("123", try rule.consume(from: &lexer1))
+        XCTAssertThrowsError(try rule.consume(from: &lexer2))
         XCTAssertEqual("number", rule.ruleDescription)
         XCTAssertEqual("[0-9]+", rule.regexString())
     }
 
     func testGrammarNamedOptional() throws {
         let rule = GrammarRule.optional(.digit)
-        let lexer1 = Lexer(input: "123")
-        let lexer2 = Lexer(input: "a")
+        var lexer1 = Lexer(input: "123")
+        var lexer2 = Lexer(input: "a")
 
-        XCTAssertEqual("1", try rule.consume(from: lexer1))
-        XCTAssertEqual("", try rule.consume(from: lexer2))
+        XCTAssertEqual("1", try rule.consume(from: &lexer1))
+        XCTAssertEqual("", try rule.consume(from: &lexer2))
         XCTAssertEqual("[0-9]?", rule.ruleDescription)
         XCTAssertEqual("[0-9]?", rule.regexString())
     }
 
     func testGrammarRuleOneOrMore() throws {
         let rule = GrammarRule.oneOrMore(.digit)
-        let lexer1 = Lexer(input: "123")
-        let lexer2 = Lexer(input: "a")
+        var lexer1 = Lexer(input: "123")
+        var lexer2 = Lexer(input: "a")
 
-        XCTAssertEqual("123", try rule.consume(from: lexer1))
-        XCTAssertThrowsError(try rule.consume(from: lexer2))
+        XCTAssertEqual("123", try rule.consume(from: &lexer1))
+        XCTAssertThrowsError(try rule.consume(from: &lexer2))
         XCTAssertEqual("[0-9]+", rule.ruleDescription)
         XCTAssertEqual("[0-9]+", rule.regexString())
     }
 
     func testGrammarRuleZeroOrMore() throws {
         let rule = GrammarRule.zeroOrMore(.digit)
-        let lexer1 = Lexer(input: "123")
-        let lexer2 = Lexer(input: "a")
+        var lexer1 = Lexer(input: "123")
+        var lexer2 = Lexer(input: "a")
 
-        XCTAssertEqual("123", try rule.consume(from: lexer1))
-        XCTAssertEqual("", try rule.consume(from: lexer2))
+        XCTAssertEqual("123", try rule.consume(from: &lexer1))
+        XCTAssertEqual("", try rule.consume(from: &lexer2))
         XCTAssertEqual("[0-9]*", rule.ruleDescription)
         XCTAssertEqual("[0-9]*", rule.regexString())
     }
 
     func testGrammarRuleOr() throws {
         let rule = GrammarRule.or([.digit, .letter])
-        let lexer = Lexer(input: "a1")
+        var lexer = Lexer(input: "a1")
 
-        XCTAssertEqual("a", try rule.consume(from: lexer))
-        XCTAssertEqual("1", try rule.consume(from: lexer))
+        XCTAssertEqual("a", try rule.consume(from: &lexer))
+        XCTAssertEqual("1", try rule.consume(from: &lexer))
         XCTAssertEqual("([0-9] | [a-zA-Z])", rule.ruleDescription)
         XCTAssertEqual("([0-9]|[a-zA-Z])", rule.regexString())
     }
@@ -195,24 +195,24 @@ public class GrammarRuleTests: XCTestCase {
         let test =
             (.keyword("@keyword") .. .digit+) | (.keyword("@keyword") .. .keyword("abc")) | (.keyword("@keyword") .. "a")
 
-        let lexer1 = Lexer(input: "@keyword 123")
-        let lexer2 = Lexer(input: "@keyword abc")
-        let lexer3 = Lexer(input: "@keyword a")
-        let lexer4 = Lexer(input: "@keyword _abc")
+        var lexer1 = Lexer(input: "@keyword 123")
+        var lexer2 = Lexer(input: "@keyword abc")
+        var lexer3 = Lexer(input: "@keyword a")
+        var lexer4 = Lexer(input: "@keyword _abc")
 
-        XCTAssertEqual("@keyword 123", try test.consume(from: lexer1))
-        XCTAssertEqual("@keyword abc", try test.consume(from: lexer2))
-        XCTAssertEqual("@keyword a", try test.consume(from: lexer3))
-        XCTAssertThrowsError(try test.consume(from: lexer4))
+        XCTAssertEqual("@keyword 123", try test.consume(from: &lexer1))
+        XCTAssertEqual("@keyword abc", try test.consume(from: &lexer2))
+        XCTAssertEqual("@keyword a", try test.consume(from: &lexer3))
+        XCTAssertThrowsError(try test.consume(from: &lexer4))
     }
 
     func testGrammarRuleOneOrMoreOr() throws {
         let rule = GrammarRule.oneOrMore(.or([.digit, .letter]))
-        let lexer1 = Lexer(input: "ab123")
-        let lexer2 = Lexer(input: "ab 123")
+        var lexer1 = Lexer(input: "ab123")
+        var lexer2 = Lexer(input: "ab 123")
 
-        XCTAssertEqual("ab123", try rule.consume(from: lexer1))
-        XCTAssertEqual("ab", try rule.consume(from: lexer2))
+        XCTAssertEqual("ab123", try rule.consume(from: &lexer1))
+        XCTAssertEqual("ab", try rule.consume(from: &lexer2))
         XCTAssertEqual("([0-9] | [a-zA-Z])+", rule.ruleDescription)
         XCTAssertEqual(rule, .oneOrMore(.or([.digit, .letter])))
         XCTAssertNotEqual(rule, .oneOrMore(.or([.letter, .digit])))
@@ -220,13 +220,13 @@ public class GrammarRuleTests: XCTestCase {
 
     func testGrammarRuleOptional() throws {
         let rule = GrammarRule.optional(.keyword("abc"))
-        let lexer1 = Lexer(input: "abc")
-        let lexer2 = Lexer(input: "ab")
-        let lexer3 = Lexer(input: "")
+        var lexer1 = Lexer(input: "abc")
+        var lexer2 = Lexer(input: "ab")
+        var lexer3 = Lexer(input: "")
 
-        XCTAssertEqual("abc", try rule.consume(from: lexer1))
-        XCTAssertEqual("", try rule.consume(from: lexer2))
-        XCTAssertEqual("", try rule.consume(from: lexer3))
+        XCTAssertEqual("abc", try rule.consume(from: &lexer1))
+        XCTAssertEqual("", try rule.consume(from: &lexer2))
+        XCTAssertEqual("", try rule.consume(from: &lexer3))
         XCTAssertEqual("'abc'?", rule.ruleDescription)
         XCTAssertEqual(rule, .optional(.keyword("abc")))
         XCTAssertNotEqual(rule, .optional(.keyword("def")))
@@ -241,13 +241,13 @@ public class GrammarRuleTests: XCTestCase {
 
     func testGrammarRuleSequence() throws {
         let rule = GrammarRule.sequence([.letter, .digit])
-        let lexer1 = Lexer(input: "a 1")
-        let lexer2 = Lexer(input: "aa 2")
+        var lexer1 = Lexer(input: "a 1")
+        var lexer2 = Lexer(input: "aa 2")
 
         XCTAssert(rule.canConsume(from: lexer1))
         XCTAssert(rule.canConsume(from: lexer2))
-        XCTAssertEqual("a 1", try rule.consume(from: lexer1))
-        XCTAssertThrowsError(try rule.consume(from: lexer2))
+        XCTAssertEqual("a 1", try rule.consume(from: &lexer1))
+        XCTAssertThrowsError(try rule.consume(from: &lexer2))
         XCTAssertEqual("[a-zA-Z] [0-9]", rule.ruleDescription)
         XCTAssertEqual(rule, .sequence([.letter, .digit]))
         XCTAssertNotEqual(rule, .sequence([.digit, .letter]))
@@ -255,18 +255,18 @@ public class GrammarRuleTests: XCTestCase {
 
     func testGrammarRuleDirectSequence() throws {
         let rule = GrammarRule.directSequence([.letter, .digit])
-        let lexer1 = Lexer(input: "a1")
-        let lexer2 = Lexer(input: "a 1")
-        let lexer3 = Lexer(input: "aa2")
+        var lexer1 = Lexer(input: "a1")
+        var lexer2 = Lexer(input: "a 1")
+        var lexer3 = Lexer(input: "aa2")
         let lexer4 = Lexer(input: " a2")
 
         XCTAssert(rule.canConsume(from: lexer1))
         XCTAssert(rule.canConsume(from: lexer2)) // TODO: these two could be easy to check as false,
         XCTAssert(rule.canConsume(from: lexer3)) // should we ignore possible recursions and do it anyway?
         XCTAssertFalse(rule.canConsume(from: lexer4))
-        XCTAssertEqual("a1", try rule.consume(from: lexer1))
-        XCTAssertThrowsError(try rule.consume(from: lexer2))
-        XCTAssertThrowsError(try rule.consume(from: lexer3))
+        XCTAssertEqual("a1", try rule.consume(from: &lexer1))
+        XCTAssertThrowsError(try rule.consume(from: &lexer2))
+        XCTAssertThrowsError(try rule.consume(from: &lexer3))
         XCTAssertEqual("[a-zA-Z][0-9]", rule.ruleDescription)
         XCTAssertEqual(rule, .directSequence([.letter, .digit]))
         XCTAssertNotEqual(rule, .directSequence([.digit, .letter]))
@@ -499,12 +499,12 @@ public class GrammarRuleTests: XCTestCase {
         let propertyModifierList =
             "(" .. modifierList .. ")"
 
-        let lexer1 = Lexer(input: "(mod1, mod2)")
-        let lexer2 = Lexer(input: "(mod1, )")
+        var lexer1 = Lexer(input: "(mod1, mod2)")
+        var lexer2 = Lexer(input: "(mod1, )")
 
         // Act/assert
-        XCTAssertEqual("(mod1, mod2)", try propertyModifierList.consume(from: lexer1))
-        XCTAssertThrowsError(try propertyModifierList.consume(from: lexer2))
+        XCTAssertEqual("(mod1, mod2)", try propertyModifierList.consume(from: &lexer1))
+        XCTAssertThrowsError(try propertyModifierList.consume(from: &lexer2))
     }
 
     func testGramarRuleLookahead() throws {
@@ -527,15 +527,15 @@ public class GrammarRuleTests: XCTestCase {
         let test =
             ("a" .. ident) | ("a" .. number) | ("a" .. .keyword("@keyword"))
 
-        let lexer1 = Lexer(input: "a 123")
-        let lexer2 = Lexer(input: "a abc")
-        let lexer3 = Lexer(input: "a @keyword")
-        let lexer4 = Lexer(input: "a _abc")
+        var lexer1 = Lexer(input: "a 123")
+        var lexer2 = Lexer(input: "a abc")
+        var lexer3 = Lexer(input: "a @keyword")
+        var lexer4 = Lexer(input: "a _abc")
 
-        XCTAssertEqual("a 123", try test.consume(from: lexer1))
-        XCTAssertEqual("a abc", try test.consume(from: lexer2))
-        XCTAssertEqual("a @keyword", try test.consume(from: lexer3))
-        XCTAssertThrowsError(try test.consume(from: lexer4))
+        XCTAssertEqual("a 123", try test.consume(from: &lexer1))
+        XCTAssertEqual("a abc", try test.consume(from: &lexer2))
+        XCTAssertEqual("a @keyword", try test.consume(from: &lexer3))
+        XCTAssertThrowsError(try test.consume(from: &lexer4))
     }
 
     func testGramarRuleLookaheadWithKeyword() throws {
@@ -558,15 +558,15 @@ public class GrammarRuleTests: XCTestCase {
         let test =
             (.keyword("@keyword") .. ident) | (.keyword("@keyword") .. number) | (.keyword("@keyword") .. "a")
 
-        let lexer1 = Lexer(input: "@keyword 123")
-        let lexer2 = Lexer(input: "@keyword abc")
-        let lexer3 = Lexer(input: "@keyword a")
-        let lexer4 = Lexer(input: "@keyword _abc")
+        var lexer1 = Lexer(input: "@keyword 123")
+        var lexer2 = Lexer(input: "@keyword abc")
+        var lexer3 = Lexer(input: "@keyword a")
+        var lexer4 = Lexer(input: "@keyword _abc")
 
-        XCTAssertEqual("@keyword 123", try test.consume(from: lexer1))
-        XCTAssertEqual("@keyword abc", try test.consume(from: lexer2))
-        XCTAssertEqual("@keyword a", try test.consume(from: lexer3))
-        XCTAssertThrowsError(try test.consume(from: lexer4))
+        XCTAssertEqual("@keyword 123", try test.consume(from: &lexer1))
+        XCTAssertEqual("@keyword abc", try test.consume(from: &lexer2))
+        XCTAssertEqual("@keyword a", try test.consume(from: &lexer3))
+        XCTAssertThrowsError(try test.consume(from: &lexer4))
     }
 
     func testGrammarRulePerformance() {
@@ -598,8 +598,8 @@ public class GrammarRuleTests: XCTestCase {
 
         measure {
             for _ in 0...100 {
-                let lexer = Lexer(input: "(mod1, mod2, mod3, mod4, mod5, mod6, mod7, mod8, mod9, mod10)")
-                _=try! propertyModifierList.consume(from: lexer)
+                var lexer = Lexer(input: "(mod1, mod2, mod3, mod4, mod5, mod6, mod7, mod8, mod9, mod10)")
+                _=try! propertyModifierList.consume(from: &lexer)
             }
         }
     }
@@ -623,7 +623,7 @@ public class GrammarRuleTests: XCTestCase {
         measure {
             do {
                 for _ in 0...100 {
-                    let lexer = Lexer(input: "(mod1, mod2, mod3, mod4, mod5, mod6, mod7, mod8, mod9, mod10)")
+                    var lexer = Lexer(input: "(mod1, mod2, mod3, mod4, mod5, mod6, mod7, mod8, mod9, mod10)")
 
                     _=try lexer.consumeString { lexer in
                         try lexer.advance(expectingCurrent: "(")
@@ -672,15 +672,15 @@ public class GrammarRuleTests: XCTestCase {
         //
         let rule = .keyword("\u{001B}[") .. (.digit+ .. ";")* .. [.digit+] .. ("A" | "B")
 
-        let lexer1 = Lexer(input: "\u{001B}[10A")
-        let lexer2 = Lexer(input: "\u{001B}[A")
-        let lexer3 = Lexer(input: "\u{001B}[10;11B")
-        let lexer4 = Lexer(input: "\u{001B}[3")
+        var lexer1 = Lexer(input: "\u{001B}[10A")
+        var lexer2 = Lexer(input: "\u{001B}[A")
+        var lexer3 = Lexer(input: "\u{001B}[10;11B")
+        var lexer4 = Lexer(input: "\u{001B}[3")
 
-        XCTAssertEqual("\u{001B}[10A", try rule.consume(from: lexer1))
-        XCTAssertEqual("\u{001B}[A", try rule.consume(from: lexer2))
-        XCTAssertEqual("\u{001B}[10;11B", try rule.consume(from: lexer3))
-        XCTAssertThrowsError(try rule.consume(from: lexer4))
+        XCTAssertEqual("\u{001B}[10A", try rule.consume(from: &lexer1))
+        XCTAssertEqual("\u{001B}[A", try rule.consume(from: &lexer2))
+        XCTAssertEqual("\u{001B}[10;11B", try rule.consume(from: &lexer3))
+        XCTAssertThrowsError(try rule.consume(from: &lexer4))
     }
 
     func testGrammarRuleBacktrackingFailedOneOrMoreRule() {
@@ -696,14 +696,14 @@ public class GrammarRuleTests: XCTestCase {
         //
         let rule = .keyword("\u{001B}[") .. (.digit+ .. ";")+ .. [.digit+] .. ("A" | "B")
 
-        let lexer1 = Lexer(input: "\u{001B}[10;A")
-        let lexer2 = Lexer(input: "\u{001B}[A")
-        let lexer3 = Lexer(input: "\u{001B}[10;11B")
-        let lexer4 = Lexer(input: "\u{001B}[3")
+        var lexer1 = Lexer(input: "\u{001B}[10;A")
+        var lexer2 = Lexer(input: "\u{001B}[A")
+        var lexer3 = Lexer(input: "\u{001B}[10;11B")
+        var lexer4 = Lexer(input: "\u{001B}[3")
 
-        XCTAssertEqual("\u{001B}[10;A", try rule.consume(from: lexer1))
-        XCTAssertThrowsError(try rule.consume(from: lexer2))
-        XCTAssertEqual("\u{001B}[10;11B", try rule.consume(from: lexer3))
-        XCTAssertThrowsError(try rule.consume(from: lexer4))
+        XCTAssertEqual("\u{001B}[10;A", try rule.consume(from: &lexer1))
+        XCTAssertThrowsError(try rule.consume(from: &lexer2))
+        XCTAssertEqual("\u{001B}[10;11B", try rule.consume(from: &lexer3))
+        XCTAssertThrowsError(try rule.consume(from: &lexer4))
     }
 }

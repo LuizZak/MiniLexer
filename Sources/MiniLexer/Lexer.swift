@@ -1,5 +1,5 @@
 /// Class capable of parsing tokens out of a string.
-public final class Lexer {
+public struct Lexer {
     public typealias Atom = UnicodeScalar
     public typealias Index = String.Index
 
@@ -35,13 +35,13 @@ public final class Lexer {
     }
 
     /// Rewinds the input index to point to the start of the string
-    public func rewindToStart() {
+    public mutating func rewindToStart() {
         inputIndex = inputString.startIndex
     }
 
     /// Advances the stream until the first non-whitespace character is found.
     @inlinable
-    public func skipWhitespace() {
+    public mutating func skipWhitespace() {
         advance(while: Lexer.isWhitespace)
     }
 
@@ -95,7 +95,7 @@ public final class Lexer {
     /// - seealso: `peek()`
     /// - seealso: `isEof()`
     @inlinable
-    public func next() throws(LexerError) -> Atom {
+    public mutating func next() throws(LexerError) -> Atom {
         let atom = try peek()
         unsafeAdvance()
         return atom
@@ -149,19 +149,16 @@ public final class Lexer {
     /// current position.
     /// Throws, if operation fails.
     @inlinable
-    public func parse<G: LexerGrammarRule>(with rule: G) throws -> G.Result {
-        return try rule.consume(from: self)
+    public mutating func parse<G: LexerGrammarRule>(with rule: G) throws -> G.Result {
+        return try rule.consume(from: &self)
     }
 
     /// Performs temporary index changes inside a given closure.
     /// Any changes to this parser's state are undone after the method returns.
     @inlinable
-    public func withTemporaryIndex<T, E>(changes: (Lexer) throws(E) -> T) throws(E) -> T {
-        let backtrack = backtracker()
-        defer {
-            backtrack.backtrack(lexer: self)
-        }
-        return try changes(self)
+    public func withTemporaryIndex<T, E>(changes: (inout Lexer) throws(E) -> T) throws(E) -> T {
+        var copy = self
+        return try changes(&copy)
     }
 
     /// Attempts to perform throwable changes to the parser while inside a given
@@ -170,12 +167,13 @@ public final class Lexer {
     /// In case the `changes` block succeed, the method returns its return value
     /// and doesn't rewind.
     @inlinable
-    public func rewindOnFailure<T, E>(changes: (Lexer) throws(E) -> T) throws(E) -> T {
-        let backtrack = backtracker()
+    public mutating func rewindOnFailure<T, E>(changes: (inout Lexer) throws(E) -> T) throws(E) -> T {
+        let copy = self
         do {
-            return try changes(self)
+            let result = try changes(&self)
+            return result
         } catch {
-            backtrack.backtrack(lexer: self)
+            self.inputIndex = copy.inputIndex
             throw error
         }
     }
@@ -186,20 +184,9 @@ public final class Lexer {
     /// Can be used to record index after changes are made in conjunction to
     /// `withTemporaryIndex`
     @inlinable
-    public func withIndexAfter<T, E>(performing changes: (Lexer) throws(E) -> T) throws(E) -> (T, Lexer.Index) {
-        return (try changes(self), inputIndex)
-    }
-
-    /// Returns a backtracker that is able to return the state of this lexer back
-    /// to the point at which this method was called.
-    public func backtracker() -> Backtracker {
-        return Backtracker(lexer: self)
-    }
-
-    /// Starts a textual range from the current position of this lexer
-    @inlinable
-    public func startRange() -> RangeMarker {
-        return RangeMarker(lexer: self)
+    public mutating func withIndexAfter<T, E>(performing changes: (inout Lexer) throws(E) -> T) throws(E) -> (T, Lexer.Index) {
+        let result = try changes(&self)
+        return (result, inputIndex)
     }
 
     // MARK: Character checking
@@ -272,55 +259,6 @@ public final class Lexer {
         return LexerError.endOfStringError(message)
     }
 
-    /// Allows backtracking changes to a Lexer's state
-    public struct Backtracker {
-        private let state: LexerState
-
-        init(lexer: Lexer) {
-            self.state = lexer.state
-        }
-
-        /// Backtracks the state of the lexer associated with this backtracker
-        /// back to the point at which it was created.
-        public func backtrack(lexer: Lexer) {
-            lexer.state = state
-        }
-    }
-
-    /// Allows selecting ranges of a Lexer's input string
-    public struct RangeMarker {
-        @usableFromInline
-        let lexer: Lexer
-
-        @usableFromInline
-        let state: LexerState
-
-        @usableFromInline
-        init(lexer: Lexer) {
-            self.lexer = lexer
-            self.state = lexer.state
-        }
-
-        /// Returns the string that fits the entire range from the start of this
-        /// marker up to the lexer's current input index.
-        ///
-        /// If the lexer's input index is less than the marker's initial index,
-        /// an empty string is returned.
-        @inlinable
-        public func string() -> Substring {
-            return lexer.inputString[range()]
-        }
-
-        /// Returns the closed range for this marker's range.
-        @inlinable
-        public func range() -> Range<Lexer.Index> {
-            let start = min(state.index, lexer.inputIndex)
-            let end = max(state.index, lexer.inputIndex)
-
-            return start..<end
-        }
-    }
-
     @usableFromInline
     struct LexerState {
         @usableFromInline
@@ -356,17 +294,16 @@ public final class Lexer {
 extension Lexer {
     /// Returns the index of the next occurrence of a given input char.
     /// Method starts searching from current read index.
-    /// This method does not alter the current index.
     @inlinable
     public func findNext(_ atom: Atom) -> Index? {
         return withTemporaryIndex {
             $0.advance(until: atom)
 
-            if $0.inputIndex != $0.inputString.endIndex {
-                return $0.inputIndex
+            if $0.inputIndex == $0.inputString.endIndex {
+                return nil
             }
 
-            return nil
+            return $0.inputIndex
         }
     }
 
@@ -374,7 +311,7 @@ extension Lexer {
     /// Method starts searching from current read index.
     /// If the char is not found after the current index, an error is thrown.
     @inlinable
-    public func skipToNext(_ atom: Atom) throws(LexerError) {
+    public mutating func skipToNext(_ atom: Atom) throws(LexerError) {
         guard let index = findNext(atom) else {
             throw LexerError.notFound("Expected to find \(atom) but it was not found.")
         }
@@ -387,32 +324,15 @@ extension Lexer {
 extension Lexer {
     /// Returns the index of the next occurrence of a given input string.
     /// Method starts searching from current read index.
-    /// This method does not alter the current index.
     ///
     /// If `string` is empty, `nil` is returned.
     @inlinable
     public func findNext<S: StringProtocol>(string: S) -> Index? {
-        guard let start = string.unicodeScalars.first else {
+        if string.isEmpty {
             return nil
         }
 
-        return withTemporaryIndex { lexer in
-            while lexer.inputIndex != lexer.endIndex {
-                guard let index = lexer.findNext(start) else {
-                    return nil
-                }
-
-                lexer.inputIndex = index
-
-                if lexer.checkNext(matches: string) {
-                    return inputIndex
-                }
-
-                _ = lexer.safeAdvance()
-            }
-
-            return nil
-        }
+        return inputString[inputIndex...].firstRange(of: string)?.lowerBound
     }
 
     /// Skips all chars until the next occurrence of a given string.
@@ -421,7 +341,7 @@ extension Lexer {
     ///
     /// If `string` is empty, an error is thrown.
     @inlinable
-    public func skipToNext<S: StringProtocol>(string: S) throws(LexerError) {
+    public mutating func skipToNext<S: StringProtocol>(string: S) throws(LexerError) {
         guard let index = findNext(string: string) else {
             throw LexerError.notFound("Expected to find \(string) but it was not found.")
         }
@@ -450,10 +370,12 @@ extension LexerError: CustomStringConvertible {
             let line = Lexer.lineNumber(at: offset, in: string)
 
             return "Error at line \(line) column \(column): \(message)"
+
         case .endOfStringError(let message),
              .notFound(let message),
              .miscellaneous(let message):
             return "Error: \(message)"
+
         case .genericParseError:
             return "An internal error during parsing was raised"
         }
@@ -465,10 +387,12 @@ extension LexerError: CustomStringConvertible {
              let .unexpectedString(_, message: message),
              let .syntaxError(_, message):
             return "Error: \(message)"
+
         case .endOfStringError(let message),
              .notFound(let message),
              .miscellaneous(let message):
             return "Error: \(message)"
+
         case .genericParseError:
             return "An internal error during parsing was raised"
         }

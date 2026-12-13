@@ -6,10 +6,11 @@ public extension Lexer {
     /// The char under `peek()` will be the char that the predicate returned `false`
     /// for.
     @inlinable
-    func consume<E>(while predicate: (Atom) throws(E) -> Bool) throws(E) -> Substring {
-        let range = startRange()
+    mutating func consume<E>(while predicate: (Atom) throws(E) -> Bool) throws(E) -> Substring {
+        let startIndex = inputIndex
         try advance(while: predicate)
-        return range.string()
+        let endIndex = inputIndex
+        return inputString[min(startIndex, endIndex)..<max(startIndex, endIndex)]
     }
 
     /// Consumes the entire buffer from the current point up until the last
@@ -17,7 +18,7 @@ public extension Lexer {
     /// Returns an empty string, if the current character is already pointing at
     /// the end of the buffer.
     @inlinable
-    func consumeRemaining() -> Substring {
+    mutating func consumeRemaining() -> Substring {
         defer {
             inputIndex = endIndex
         }
@@ -28,19 +29,19 @@ public extension Lexer {
     /// Consumes the input string while a given atom is found.
     /// Stops when reaching end-of-string, or the when the atom is no longer found.
     @inlinable
-    func consume(while atom: Atom) -> Substring {
-        let range = startRange()
+    mutating func consume(while atom: Atom) -> Substring {
+        let startIndex = inputIndex
         advance(while: atom)
-        return range.string()
+        return inputString[min(startIndex, inputIndex)..<max(startIndex, inputIndex)]
     }
 
     /// Consumes the input string until a given atom is found.
     /// Stops when reaching end-of-string, or the when the atom is found.
-    @inlinable
-    func consume(until atom: Atom) -> Substring {
-        let range = startRange()
+    //@inlinable // TODO: Inlining this declaration breaks URL sample parsing in optimized builds (results in passwords containing leading ':' and queries containing leading '?')
+    mutating func consume(until atom: Atom) -> Substring {
+        let startIndex = inputIndex
         advance(until: atom)
-        return range.string()
+        return inputString[min(startIndex, inputIndex)..<max(startIndex, inputIndex)]
     }
 
     /// Consumes the input string while a given predicate returns false.
@@ -49,10 +50,10 @@ public extension Lexer {
     /// The char under `peek()` will be the char that the predicate returned `true`
     /// for.
     @inlinable
-    func consume<E>(until predicate: (Atom) throws(E) -> Bool) throws(E) -> Substring {
-        let range = startRange()
+    mutating func consume<E>(until predicate: (Atom) throws(E) -> Bool) throws(E) -> Substring {
+        let startIndex = inputIndex
         try advance(until: predicate)
-        return range.string()
+        return inputString[min(startIndex, inputIndex)..<max(startIndex, inputIndex)]
     }
 
     /// Returns a string that starts from the current input index, all the way
@@ -60,10 +61,10 @@ public extension Lexer {
     /// on this lexer.
     /// If no index change is made, an empty string is returned.
     @inlinable
-    func consumeString<E>(performing block: (Lexer) throws(E) -> Void) throws(E) -> Substring {
-        let range = startRange()
-        try block(self)
-        return range.string()
+    mutating func consumeString<E>(performing block: (inout Lexer) throws(E) -> Void) throws(E) -> Substring {
+        let startIndex = inputIndex
+        try block(&self)
+        return inputString[min(startIndex, inputIndex)..<max(startIndex, inputIndex)]
     }
 }
 
@@ -74,14 +75,14 @@ public extension Lexer {
     ///
     /// - precondition: `n > 0`
     @inlinable
-    func consumeLength(_ n: Int) throws(LexerError) -> Substring {
+    mutating func consumeLength(_ n: Int) throws(LexerError) -> Substring {
         precondition(n > 0)
         if isEof(offsetBy: n - 1) {
             throw endOfStringError()
         }
 
         return consumeString { lexer in
-            inputIndex = inputSource.index(inputIndex, offsetBy: n)
+            lexer.inputIndex = lexer.inputSource.index(lexer.inputIndex, offsetBy: n)
         }
     }
 }

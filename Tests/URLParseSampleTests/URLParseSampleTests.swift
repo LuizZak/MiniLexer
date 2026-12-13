@@ -11,13 +11,13 @@ import MiniLexer
 
 class URLParseSampleTests: XCTestCase {
     func testSimpleParse() throws {
-        let urlString = "http://www.google.com/search?q=123"
+        let urlString = "http://www.google.com/search?q=123#abc"
 
         let url = try URLParser.parseURL(from: urlString)
 
         let expected =
             URLParseSample.URL(scheme: "http", host: "www.google.com", path: "/search",
-                               query: "q=123")
+                               query: "q=123", fragment: "abc")
 
         XCTAssertEqual(url, expected)
 
@@ -26,7 +26,35 @@ class URLParseSampleTests: XCTestCase {
         XCTAssertNil(url.port)
         XCTAssertEqual(url.path, "/search")
         XCTAssertEqual(url.query, "q=123")
-        XCTAssertNil(url.fragment)
+        XCTAssertEqual(url.fragment, "abc")
+    }
+
+    func testComplexParse() throws {
+        let urlString = "http://user:abc@www.google.com:3333/search?q=123#abc"
+
+        let url = try URLParser.parseURL(from: urlString)
+
+        let expected = URLParseSample.URL(
+            scheme: "http",
+            user: "user",
+            password: "abc",
+            host: "www.google.com",
+            port: 3333,
+            path: "/search",
+            query: "q=123",
+            fragment: "abc"
+        )
+
+        XCTAssertEqual(url, expected)
+
+        XCTAssertEqual(url.user, "user")
+        XCTAssertEqual(url.password, "abc")
+        XCTAssertEqual(url.scheme, "http")
+        XCTAssertEqual(url.host, "www.google.com")
+        XCTAssertEqual(url.port, 3333)
+        XCTAssertEqual(url.path, "/search")
+        XCTAssertEqual(url.query, "q=123")
+        XCTAssertEqual(url.fragment, "abc")
     }
 
     func testEdgeCases() throws {
@@ -58,60 +86,60 @@ class URLParseSampleTests: XCTestCase {
     }
 
     func testParseIPV4() throws {
-        let lexer = Lexer(input: "255.255.255.255")
+        var lexer = Lexer(input: "255.255.255.255")
 
         try XCTAssertEqual(lexer.consumeString { try $0.ipv4Address() }, "255.255.255.255")
 
-        let lexerFail = Lexer(input: "255.255.255.256")
+        var lexerFail = Lexer(input: "255.255.255.256")
 
         XCTAssertThrowsError(try lexerFail.ipv4Address())
     }
 
     func testParsePath() throws {
         do {
-            let lexer = Lexer(input: "/a//b/c")
+            var lexer = Lexer(input: "/a//b/c")
             try XCTAssertEqual(lexer.consumeString { try $0.path() }, "/a//b/c")
         }
 
         do {
-            let lexer = Lexer(input: "a//b/c")
+            var lexer = Lexer(input: "a//b/c")
             try XCTAssertEqual(lexer.consumeString { try $0.path() }, "a//b/c")
         }
 
         do {
-            let lexer = Lexer(input: "//b/c") // path-absolute = "/" [ segment-nz *( "/" segment ) ]
+            var lexer = Lexer(input: "//b/c") // path-absolute = "/" [ segment-nz *( "/" segment ) ]
             try XCTAssertEqual(lexer.consumeString { try $0.path() }, "/")
         }
     }
 
     func testParseURI() throws {
         do {
-            let lexer = Lexer(input: "http://www.google.com")
+            var lexer = Lexer(input: "http://www.google.com")
             try XCTAssertEqual(lexer.URI(), "http://www.google.com")
         }
 
         do {
-            let lexer = Lexer(input: "http://google")
+            var lexer = Lexer(input: "http://google")
             try XCTAssertEqual(lexer.URI(), "http://google")
         }
 
         do {
-            let lexer = Lexer(input: "http://www.google.com/search?q=123#abc")
+            var lexer = Lexer(input: "http://www.google.com/search?q=123#abc")
             try XCTAssertEqual(lexer.URI(), "http://www.google.com/search?q=123#abc")
         }
 
         do {
-            let lexer = Lexer(input: "http://www.google.com:80/")
+            var lexer = Lexer(input: "http://www.google.com:80/")
             try XCTAssertEqual(lexer.URI(), "http://www.google.com:80/")
         }
 
         do {
-            let lexer = Lexer(input: "http://www.google.com:/")
+            var lexer = Lexer(input: "http://www.google.com:/")
             try XCTAssertEqual(lexer.URI(), "http://www.google.com:/")
         }
 
         do {
-            let lexer = Lexer(input: "https://51.176.251.128:9/&@=/;/%ED/@#")
+            var lexer = Lexer(input: "https://51.176.251.128:9/&@=/;/%ED/@#")
             try XCTAssertEqual(lexer.URI(), "https://51.176.251.128:9/&@=/;/%ED/@#")
         }
     }
@@ -120,7 +148,7 @@ class URLParseSampleTests: XCTestCase {
         continueAfterFailure = false
 
         for url in testURLs {
-            let lexer = Lexer(input: url)
+            var lexer = Lexer(input: url)
             guard let parsedURI = try? lexer.URI() else {
                 XCTFail("Failed to parse valid URL: \(url)")
                 return

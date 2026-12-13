@@ -9,7 +9,7 @@ open class TokenizerLexer<T: TokenProtocol> {
     private var current: T = T.eofToken
 
     /// The lexer associated with this tokenizer lexer
-    public let lexer: Lexer
+    public var lexer: Lexer
 
     /// Whether the tokenizer is at the end of the input stream.
     /// When the end is reached, no more tokens can be read.
@@ -158,8 +158,8 @@ open class TokenizerLexer<T: TokenProtocol> {
 
     /// Applies changes to the state of the lexer, making sure we record the final
     /// state correctly so we can later compare states to ensure lexer consistency.
-    private func recordingLexerState(do closure: (Lexer) -> Void) {
-        closure(lexer)
+    private func recordingLexerState(do closure: (inout Lexer) -> Void) {
+        closure(&lexer)
         lastLexerIndex = lexer.inputIndex
     }
 
@@ -327,16 +327,11 @@ extension FullToken: TokenProtocol {
     }
 
     public static func tokenType(at lexer: Lexer) -> FullToken<T>? {
-        let bt = lexer.backtracker()
         guard let t = T.tokenType(at: lexer) else {
             return nil
         }
 
-        bt.backtrack(lexer: lexer)
-
         let length = t.length(in: lexer)
-
-        bt.backtrack(lexer: lexer)
 
         if length > 0 {
             let range = lexer.inputIndex..<lexer.inputString.index(lexer.inputIndex, offsetBy: length)

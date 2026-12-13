@@ -127,18 +127,18 @@ public enum GrammarRule: LexerGrammarRule, Equatable, ExpressibleByUnicodeScalar
     }
 
     @inlinable
-    public func consume(from lexer: Lexer) throws -> Substring {
+    public func consume(from lexer: inout Lexer) throws -> Substring {
         return try lexer.consumeString(performing: stepThroughApplying)
     }
 
     @inlinable
-    public func stepThroughApplying(on lexer: Lexer) throws {
+    public func stepThroughApplying(on lexer: inout Lexer) throws {
         // Simplify sequence cases since we'll just have to run the lexers one
         // by one during canConsume, anyway.
         switch self {
         case .directSequence(let rules):
             for rule in rules {
-                try rule.stepThroughApplying(on: lexer)
+                try rule.stepThroughApplying(on: &lexer)
             }
 
             return
@@ -148,20 +148,20 @@ public enum GrammarRule: LexerGrammarRule, Equatable, ExpressibleByUnicodeScalar
                 return
             }
 
-            try first.stepThroughApplying(on: lexer)
+            try first.stepThroughApplying(on: &lexer)
 
             for rule in rules.dropFirst() {
-                let whitespaceBacktrack = lexer.backtracker()
+                let copy = lexer
 
                 // Skip whitespace between tokens
                 lexer.skipWhitespace()
 
                 let startIndex = lexer.inputIndex
-                try rule.stepThroughApplying(on: lexer)
+                try rule.stepThroughApplying(on: &lexer)
 
                 // If no tokens where consumed, rewind back from whitespace
                 if startIndex == lexer.inputIndex {
-                    whitespaceBacktrack.backtrack(lexer: lexer)
+                    lexer = copy
                 }
             }
 
@@ -180,14 +180,14 @@ public enum GrammarRule: LexerGrammarRule, Equatable, ExpressibleByUnicodeScalar
             lexer.unsafeAdvance()
 
         case .namedRule(_, let rule):
-            try rule.stepThroughApplying(on: lexer)
+            try rule.stepThroughApplying(on: &lexer)
 
         case .optional(let subRule):
             if !subRule.canConsume(from: lexer) {
                 return
             }
 
-            try? subRule.stepThroughApplying(on: lexer)
+            try? subRule.stepThroughApplying(on: &lexer)
 
         case .char(let ch):
             try lexer.advance(expectingCurrent: ch)
@@ -217,15 +217,15 @@ public enum GrammarRule: LexerGrammarRule, Equatable, ExpressibleByUnicodeScalar
                 lexer.advance(while: { $0 == ch })
 
             default:
-                try subRule.stepThroughApplying(on: lexer)
+                try subRule.stepThroughApplying(on: &lexer)
 
                 repeat {
-                    let backtracker = lexer.backtracker()
+                    let copy = lexer
 
                     do {
-                        try subRule.stepThroughApplying(on: lexer)
+                        try subRule.stepThroughApplying(on: &lexer)
                     } catch {
-                        backtracker.backtrack(lexer: lexer)
+                        lexer = copy
                         break
                     }
                 } while subRule.canConsume(from: lexer)
@@ -252,12 +252,12 @@ public enum GrammarRule: LexerGrammarRule, Equatable, ExpressibleByUnicodeScalar
                 }
 
                 repeat {
-                    let backtracker = lexer.backtracker()
+                    let copy = lexer
 
                     do {
-                        try subRule.stepThroughApplying(on: lexer)
+                        try subRule.stepThroughApplying(on: &lexer)
                     } catch {
-                        backtracker.backtrack(lexer: lexer)
+                        lexer = copy
                         break
                     }
                 } while subRule.canConsume(from: lexer)
@@ -268,7 +268,7 @@ public enum GrammarRule: LexerGrammarRule, Equatable, ExpressibleByUnicodeScalar
             for rule in rules {
                 do {
                     let res = try lexer.withTemporaryIndex { lexer -> Lexer.Index in
-                        try rule.stepThroughApplying(on: lexer)
+                        try rule.stepThroughApplying(on: &lexer)
                         return lexer.inputIndex
                     }
 
@@ -329,20 +329,20 @@ public enum GrammarRule: LexerGrammarRule, Equatable, ExpressibleByUnicodeScalar
             return false
 
         case .sequence(let rules), .directSequence(let rules):
+            // If the first consumer works, assume the remaining will as well
+            // and try on.
+            // This will aid in avoiding extreme recursions.
+            guard let rule = rules.first else {
+                return false
+            }
+
+            if !rule.canConsume(from: lexer) {
+                return false
+            }
+
             return lexer.withTemporaryIndex { lexer in
-                // If the first consumer works, assume the remaining will as well
-                // and try on.
-                // This will aid in avoiding extreme recursions.
-                guard let rule = rules.first else {
-                    return false
-                }
-
-                if !rule.canConsume(from: lexer) {
-                    return false
-                }
-
                 do {
-                    try rule.stepThroughApplying(on: lexer)
+                    try rule.stepThroughApplying(on: &lexer)
                     return true
                 } catch {
                     return false

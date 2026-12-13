@@ -12,9 +12,6 @@ public protocol TokenProtocol: Equatable {
     /// Returns a token at a given lexer index on a lexer.
     /// Returns nil, if no token could be read.
     ///
-    /// It is not required for conformers to return the state of the lexer to the
-    /// previous state prior to the calling of this method (i.e. `lexer.withTemporaryIndex`).
-    ///
     /// - Parameter lexer: Lexer to attempt to tokenize.
     /// - Returns: A token at the current lexer point, or nil, in case no token
     /// could be read.
@@ -23,9 +20,6 @@ public protocol TokenProtocol: Equatable {
     /// Requests the length of this token type when applied to a given lexer.
     /// If this token cannot be possibly consumed from the lexer, conformers must
     /// return `0`.
-    ///
-    /// It is not required for tokens to return the state of the lexer to the
-    /// previous state prior to the calling of this method.
     func length(in lexer: Lexer) -> Int
 
     /// Gets the string representation of this token value
