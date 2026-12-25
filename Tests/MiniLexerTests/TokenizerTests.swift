@@ -3,6 +3,7 @@ import MiniLexer
 
 class TokenizerTests: XCTestCase {
     var sut: TokenizerLexer<TestToken>!
+    var sutFullToken: TokenizerLexer<FullToken<TestToken>>!
 
     func testTokenizeStream() {
         sut = TokenizerLexer(input: "()")
@@ -160,8 +161,18 @@ class TokenizerTests: XCTestCase {
         sut = TokenizerLexer(input: "(,)")
 
         XCTAssertEqual(try sut.advance(matching: { $0 == .openParens }), .openParens)
+        XCTAssertEqual(try sut.advance(matching: { $0 == .comma }), .comma)
 
-        XCTAssertEqual(sut.token(), .comma)
+        XCTAssertEqual(sut.token(), .closeParens)
+    }
+
+    func testAdvanceMatching_fullToken() throws {
+        sutFullToken = TokenizerLexer(input: "(,)")
+
+        XCTAssertEqual(try sutFullToken.advance(matching: { $0.tokenType == .openParens }).tokenType, .openParens)
+        XCTAssertEqual(try sutFullToken.advance(matching: { $0.tokenType == .comma }).tokenType, .comma)
+
+        XCTAssertEqual(sutFullToken.token().tokenType, .closeParens)
     }
 
     func testAdvanceMatchingFailed() {
@@ -570,36 +581,37 @@ private enum TestToken2: TokenProtocol {
     }
 
     static func tokenType(at lexer: Lexer) -> TestToken2? {
-        if lexer.checkNext(matches: ",") {
-            return .comma
-        }
-
-        if lexer.checkNext(matches: "force") {
-            return .force
-        }
-        if lexer.checkNext(matches: "color") {
-            return .color
-        }
-        if lexer.checkNext(matches: "cw") {
-            return .cw
-        }
-        if lexer.checkNext(matches: "ccw") {
-            return .ccw
-        }
-
-        if lexer.safeNextCharPasses(with: Lexer.isDigit) {
-            var copy = lexer
-            copy.advance(while: Lexer.isDigit)
-
-            if !lexer.safeIsNextChar(equalTo: ".") {
-                return .integer
+        lexer.withTemporaryIndex { lexer in
+            if lexer.checkNext(matches: ",") {
+                return .comma
             }
-        }
 
-        if TestToken2.floatGrammar.passes(in: lexer) {
-            return .float
-        }
+            if lexer.checkNext(matches: "force") {
+                return .force
+            }
+            if lexer.checkNext(matches: "color") {
+                return .color
+            }
+            if lexer.checkNext(matches: "cw") {
+                return .cw
+            }
+            if lexer.checkNext(matches: "ccw") {
+                return .ccw
+            }
 
-        return .eof
+            if lexer.safeNextCharPasses(with: Lexer.isDigit) {
+                lexer.advance(while: Lexer.isDigit)
+
+                if !lexer.safeIsNextChar(equalTo: ".") {
+                    return .integer
+                }
+            }
+
+            if TestToken2.floatGrammar.passes(in: lexer) {
+                return .float
+            }
+
+            return .eof
+        }
     }
 }

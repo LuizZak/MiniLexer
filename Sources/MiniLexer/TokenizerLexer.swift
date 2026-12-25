@@ -194,7 +194,7 @@ open class TokenizerLexer<Token: TokenProtocol> {
 
     /// Performs an operation, backtracking the tokenizer lexer after it's completed.
     ///
-    /// If an error is thrown, the lexer is still rewind to its previous state.
+    /// If an error is thrown, the lexer is still rewound to its previous state.
     public func backtracking<U, E>(do block: () throws(E) -> (U)) throws(E) -> U {
         let backtrack = backtracker()
         defer {
@@ -228,17 +228,17 @@ open class TokenizerLexer<Token: TokenProtocol> {
 public extension TokenizerLexer where Token: TokenWrapper {
     /// Returns `true` iff the current token is the one provided.
     func tokenType(is type: Token.Token) -> Bool {
-        return tokenType() == type
+        tokenType() == type
     }
 
     /// Returns `true` if the current token type passes a given predicate
     func tokenType(matches predicate: (Token.Token) -> Bool) -> Bool {
-        return predicate(tokenType())
+        predicate(tokenType())
     }
 
     /// Return the current token's type
     func tokenType() -> Token.Token {
-        return token().tokenType
+        token().tokenType
     }
 
     /// Attempts to advance from the current point, reading a given token type.
@@ -312,15 +312,15 @@ extension FullToken: Sendable where T: Sendable { }
 
 extension FullToken: TokenProtocol {
     public static var eofToken: FullToken {
-        return FullToken(value: "", tokenType: T.eofToken, range: nil)
+        FullToken(value: "", tokenType: T.eofToken, range: nil)
     }
 
     public func length(in lexer: Lexer) -> Int {
-        return tokenType.length(in: lexer)
+        tokenType.length(in: lexer)
     }
 
     public var tokenString: T.Segment {
-        return tokenType.tokenString
+        tokenType.tokenString
     }
 
     public static func tokenType(at lexer: Lexer) -> FullToken<T>? {
