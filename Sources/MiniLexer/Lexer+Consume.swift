@@ -37,7 +37,7 @@ public extension Lexer {
 
     /// Consumes the input string until a given atom is found.
     /// Stops when reaching end-of-string, or the when the atom is found.
-    //@inlinable // TODO: Inlining this declaration breaks URL sample parsing in optimized builds (results in passwords containing leading ':' and queries containing leading '?')
+    @inlinable
     mutating func consume(until atom: Atom) -> Substring {
         let startIndex = inputIndex
         advance(until: atom)
